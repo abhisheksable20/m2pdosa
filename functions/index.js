@@ -1,32 +1,43 @@
 /**
- * Import function triggers from their respective submodules:
+ * Cloud Functions for the Mumbai Pune Dosa app.
  *
- * const {onCall} = require("firebase-functions/v2/https");
- * const {onDocumentWritten} = require("firebase-functions/v2/firestore");
+ * Test locally:   cd functions && npm run serve
+ *   then open:    http://127.0.0.1:5001/mumbaipunedosa/us-central1/helloWorld
  *
- * See a full list of supported triggers at https://firebase.google.com/docs/functions
+ * Deploy:         firebase deploy --only functions
  */
 
-const {setGlobalOptions} = require("firebase-functions");
-const {onRequest} = require("firebase-functions/https");
+const {setGlobalOptions} = require("firebase-functions/v2");
+const {onRequest} = require("firebase-functions/v2/https");
 const logger = require("firebase-functions/logger");
 
-// For cost control, you can set the maximum number of containers that can be
-// running at the same time. This helps mitigate the impact of unexpected
-// traffic spikes by instead downgrading performance. This limit is a
-// per-function limit. You can override the limit for each function using the
-// `maxInstances` option in the function's options, e.g.
-// `onRequest({ maxInstances: 5 }, (req, res) => { ... })`.
-// NOTE: setGlobalOptions does not apply to functions using the v1 API. V1
-// functions should each use functions.runWith({ maxInstances: 10 }) instead.
-// In the v1 API, each function can only serve one request per container, so
-// this will be the maximum concurrent request count.
-setGlobalOptions({ maxInstances: 10 });
+// Caps how many instances can run at once, to keep costs under control.
+setGlobalOptions({maxInstances: 10});
 
-// Create and deploy your first functions
-// https://firebase.google.com/docs/functions/get-started
+/**
+ * Simple test endpoint: confirms the function is deployed and reachable.
+ * GET  -> {message, time}
+ * POST -> echoes back the JSON body you send
+ */
+exports.helloWorld = onRequest({cors: true}, (req, res) => {
+  logger.info("helloWorld called", {method: req.method, query: req.query});
 
-// exports.helloWorld = onRequest((request, response) => {
-//   logger.info("Hello logs!", {structuredData: true});
-//   response.send("Hello from Firebase!");
-// });
+  if (req.method === "GET") {
+    const name = req.query.name || "World";
+    res.status(200).json({
+      message: `Hello ${name}! Your Cloud Function is working.`,
+      time: new Date().toISOString(),
+    });
+    return;
+  }
+
+  if (req.method === "POST") {
+    res.status(200).json({
+      message: "POST received",
+      youSent: req.body,
+    });
+    return;
+  }
+
+  res.status(405).json({error: `Method ${req.method} not allowed`});
+});

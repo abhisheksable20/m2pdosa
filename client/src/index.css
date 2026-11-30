@@ -68,7 +68,7 @@ legend { font-weight: 600; margin-bottom: 8px; }
 
 /* Header */
 .site-header { background: var(--marigold); border-bottom: 3px solid var(--plum); }
-.header-row { display: flex; flex-wrap: wrap; align-items: center; gap: 16px 12px;
+.header-row { display: flex; flex-wrap: wrap; align-items: center; gap: 24px 12px;
   padding-top: 10px; padding-bottom: 8px; }
 .brand { flex: 1 1 auto; display: flex; align-items: center; gap: 10px;
   color: var(--plum-dark); text-decoration: none; font: 800 20px/1.05 var(--display); }
@@ -93,6 +93,7 @@ legend { font-weight: 600; margin-bottom: 8px; }
   padding: 0 6px; border-radius: 999px; background: #fff; color: var(--plum);
   border: 2px solid var(--plum); font: 700 12px/18px var(--display); text-align: center; }
 @media (max-width: 767px) {
+  .brand { justify-content: center; }
   .tabs a { flex: 1; text-align: center; padding-inline: 8px; }
   .cart-btn { position: fixed; right: 16px; bottom: 16px; z-index: 10; width: 60px;
     height: 60px; border: 3px solid var(--marigold); box-shadow: 0 6px 16px rgb(0 0 0 / 0.25); }
@@ -129,7 +130,7 @@ legend { font-weight: 600; margin-bottom: 8px; }
 .card.dark a { color: var(--marigold); }
 .promo { display: flex; flex-direction: column; gap: 10px; align-items: flex-start; }
 .promo-foot { align-self: stretch; display: flex; flex-wrap: wrap; gap: 12px;
-  align-items: center; justify-content: space-between; margin-top: 10px; }
+  align-items: center; justify-content: space-between; margin-top: 16px; }
 /* Dish photo behind the text, darkened at the bottom so the text stays readable. */
 .promo.has-img { min-height: 260px; color: #fff; background:
   linear-gradient(to top, rgb(36 26 40 / 0.9), rgb(36 26 40 / 0.15) 70%) ,

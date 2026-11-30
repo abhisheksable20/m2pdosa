@@ -16,20 +16,26 @@ export default function Home() {
 
   return (
     <>
-      {kitchen && !kitchen.open && (
-        <p className="strip"><span className="wrap">
-          We're not taking orders right now.</span></p>
-      )}
       <main className="wrap stack">
-        <h1 className="hero-title">kuch naya hojaye?</h1>
+        <div className="title-row">
+          <h1 className="hero-title">kuch naya hojaye?</h1>
+          {kitchen && (
+            <span className={`live ${kitchen.open ? "" : "closed"}`} role="status">
+              {kitchen.open ? "Live" : "Closed"}
+            </span>
+          )}
+        </div>
         {menu.error && <p className="error">{menu.error.message}</p>}
         <div className="row top">
           {promo && (
-            <section className="card promo grow">
+            <section className={`card promo grow ${promo.img ? "has-img" : ""}`}
+              style={promo.img ? {"--img": `url("${promo.img}")`} : undefined}>
               <span className="tag tag-red">Today's special</span>
               <h2>{promo.name}</h2>
-              <p className="price big">{money(promo.finalPrice ?? 0)}</p>
-              <Link to="/menu" className="btn btn-primary">Order now</Link>
+              <div className="promo-foot">
+                <p className="price big">{money(promo.finalPrice ?? 0)}</p>
+                <Link to="/menu" className="btn btn-primary">Order now</Link>
+              </div>
             </section>
           )}
           {me?.paidCount > 0 && (

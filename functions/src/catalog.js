@@ -63,6 +63,7 @@ const getMenu = async (req, res) => {
     price: m.price ?? null,
     finalPrice: m.price == null ? null : finalPrice(m, settings),
     serves: m.serves || 1,
+    prepMin: m.prepMin || 5,
     img: m.img || null,
     available: m.available !== false && m.price != null,
     sort: m.sort ?? 0,
@@ -85,6 +86,7 @@ const getKitchen = async (req, res) => {
     queue: orders.length,
     avgPrepMin: dishes ? Math.round(cookMinutes(orders) / dishes) : null,
     waitMin: waitMinutes(orders, settings),
+    tawas: Math.max(1, settings.tawas || 1),
   });
 };
 

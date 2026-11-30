@@ -16,8 +16,10 @@ const TABS = [
   ["reports", "Reports"],
 ];
 
-function Login({note}) {
-  const [error, setError] = useState(note);
+const isAdmin = async (u) => (await u.getIdTokenResult()).claims.admin === true;
+
+function Login() {
+  const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
   const submit = async (e) => {
     e.preventDefault();
@@ -25,11 +27,15 @@ function Login({note}) {
     setBusy(true);
     setError("");
     try {
-      await signInWithEmailAndPassword(auth, f.get("email"), f.get("password"));
+      const {user} = await signInWithEmailAndPassword(
+        auth, f.get("email"), f.get("password"));
+      if (await isAdmin(user)) return; // AdminApp shows the panel.
+      await signOut(auth);
+      setError("This account isn't an admin yet.");
     } catch {
       setError("Wrong email or password.");
-      setBusy(false);
     }
+    setBusy(false);
   };
   return (
     <main className="admin-login">
@@ -51,19 +57,17 @@ function Login({note}) {
 
 export default function AdminApp() {
   const [user, setUser] = useState(); // undefined while checking
-  const [note, setNote] = useState("");
 
   useEffect(() => onAuthStateChanged(auth, async (u) => {
-    if (u && !(await u.getIdTokenResult()).claims.admin) {
-      setNote("This account isn't an admin.");
-      await signOut(auth);
+    if (u && !(await isAdmin(u))) {
+      await signOut(auth); // Fires this listener again with null.
       return;
     }
     setUser(u);
   }), []);
 
   if (user === undefined) return <main className="wrap"><p>Loading…</p></main>;
-  if (!user) return <Login note={note} />;
+  if (!user) return <Login />;
 
   return (
     <>

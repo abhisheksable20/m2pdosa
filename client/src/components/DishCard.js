@@ -14,7 +14,7 @@ export default function DishCard({item, best}) {
         {best && <span className="tag">Best seller</span>}
       </div>
       <p className="muted small">
-        {item.category}{item.serves > 1 && ` · serves ${item.serves}`}
+        ⏱ {item.prepMin} min{item.serves > 1 && ` · serves ${item.serves}`}
       </p>
       <div className="dish-foot">
         <span className="price">

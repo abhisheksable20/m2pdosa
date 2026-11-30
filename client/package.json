@@ -37,5 +37,5 @@
       "last 1 safari version"
     ]
   },
-  "proxy": "https://mumbaipunedosa.web.app"
+  "proxy": "https://us-central1-mumbaipunedosa.cloudfunctions.net/api"
 }

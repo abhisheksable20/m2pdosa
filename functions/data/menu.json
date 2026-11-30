@@ -1,0 +1,635 @@
+{
+ "menu": {
+  "sada-dosa": {
+   "name": "Sada Dosa",
+   "category": "Standard Dosa",
+   "prepMin": 5,
+   "sort": 0,
+   "price": 90
+  },
+  "cheese-sada-dosa": {
+   "name": "Cheese Sada Dosa",
+   "category": "Standard Dosa",
+   "prepMin": 5,
+   "sort": 1,
+   "price": 120
+  },
+  "chutney-onion-dosa": {
+   "name": "Chutney Onion Dosa",
+   "category": "Standard Dosa",
+   "prepMin": 5,
+   "sort": 2,
+   "price": 100
+  },
+  "cheese-chutney-dosa": {
+   "name": "Cheese Chutney Dosa",
+   "category": "Standard Dosa",
+   "prepMin": 5,
+   "sort": 3,
+   "price": 130
+  },
+  "garlic-sada-dosa": {
+   "name": "Garlic Sada Dosa",
+   "category": "Standard Dosa",
+   "prepMin": 5,
+   "sort": 4,
+   "price": 100
+  },
+  "cheese-garlic-sada-dosa": {
+   "name": "Cheese Garlic Sada Dosa",
+   "category": "Standard Dosa",
+   "prepMin": 5,
+   "sort": 5,
+   "price": 130
+  },
+  "garlic-masala-dosa": {
+   "name": "Garlic Masala Dosa",
+   "category": "Standard Dosa",
+   "prepMin": 5,
+   "sort": 6,
+   "price": 130
+  },
+  "cheese-garlic-masala-dosa": {
+   "name": "Cheese Garlic Masala Dosa",
+   "category": "Standard Dosa",
+   "prepMin": 5,
+   "sort": 7,
+   "price": 150
+  },
+  "masala-dosa": {
+   "name": "Masala Dosa",
+   "category": "Standard Dosa",
+   "prepMin": 5,
+   "sort": 8,
+   "price": 120
+  },
+  "cut-dosa": {
+   "name": "Cut Dosa",
+   "category": "Standard Dosa",
+   "prepMin": 5,
+   "sort": 9,
+   "price": 120
+  },
+  "sponge-dosa": {
+   "name": "Sponge Dosa",
+   "category": "Standard Dosa",
+   "prepMin": 5,
+   "sort": 10,
+   "price": 130
+  },
+  "cheese-masala-dosa": {
+   "name": "Cheese Masala Dosa",
+   "category": "Standard Dosa",
+   "prepMin": 5,
+   "sort": 11,
+   "price": 140
+  },
+  "schezwan-sada-dosa": {
+   "name": "Schezwan Sada Dosa",
+   "category": "Standard Dosa",
+   "prepMin": 5,
+   "sort": 12,
+   "price": 100
+  },
+  "cheese-schezwan-sada-dosa": {
+   "name": "Cheese Schezwan Sada Dosa",
+   "category": "Standard Dosa",
+   "prepMin": 5,
+   "sort": 13,
+   "price": 130
+  },
+  "schezwan-masala-dosa": {
+   "name": "Schezwan Masala Dosa",
+   "category": "Standard Dosa",
+   "prepMin": 5,
+   "sort": 14,
+   "price": 130
+  },
+  "cheese-schezwan-masala-dosa": {
+   "name": "Cheese Schezwan Masala Dosa",
+   "category": "Standard Dosa",
+   "prepMin": 5,
+   "sort": 15,
+   "price": 150
+  },
+  "mysore-chutney-sada-dosa": {
+   "name": "Mysore Chutney Sada Dosa",
+   "category": "Standard Dosa",
+   "prepMin": 5,
+   "sort": 16,
+   "price": 130
+  },
+  "cheese-vegetable-mysore-sada-dosa": {
+   "name": "Cheese Vegetable Mysore Sada Dosa",
+   "category": "Standard Dosa",
+   "prepMin": 5,
+   "sort": 17,
+   "price": 170
+  },
+  "mysore-masala-dosa": {
+   "name": "Mysore Masala Dosa",
+   "category": "Standard Dosa",
+   "prepMin": 5,
+   "sort": 18,
+   "price": 140
+  },
+  "cheese-mysore-masala-dosa": {
+   "name": "Cheese Mysore Masala Dosa",
+   "category": "Standard Dosa",
+   "prepMin": 5,
+   "sort": 19,
+   "price": 170
+  },
+  "open-cheese-mysore-masala-dosa": {
+   "name": "Open Cheese Mysore Masala Dosa",
+   "category": "Standard Dosa",
+   "prepMin": 5,
+   "sort": 20,
+   "price": 190
+  },
+  "pav-bhaji-dosa": {
+   "name": "Pav Bhaji Dosa",
+   "category": "Fusion Dosa",
+   "prepMin": 7,
+   "sort": 21,
+   "price": 170
+  },
+  "cheese-pav-bhaji-dosa": {
+   "name": "Cheese Pav Bhaji Dosa",
+   "category": "Fusion Dosa",
+   "prepMin": 7,
+   "sort": 22,
+   "price": 190
+  },
+  "spring-dosa": {
+   "name": "Spring Dosa",
+   "category": "Fusion Dosa",
+   "prepMin": 7,
+   "sort": 23,
+   "price": 200
+  },
+  "paneer-cheese-spring-dosa": {
+   "name": "Paneer Cheese Spring Dosa",
+   "category": "Fusion Dosa",
+   "prepMin": 7,
+   "sort": 24,
+   "price": 230
+  },
+  "paneer-chilli-dosa": {
+   "name": "Paneer Chilli Dosa",
+   "category": "Fusion Dosa",
+   "prepMin": 7,
+   "sort": 25,
+   "price": 230
+  },
+  "cheese-chilli-dosa": {
+   "name": "Cheese Chilli Dosa",
+   "category": "Fusion Dosa",
+   "prepMin": 7,
+   "sort": 26,
+   "price": 200
+  },
+  "jini-dosa": {
+   "name": "Jini Dosa",
+   "category": "Fusion Dosa",
+   "prepMin": 7,
+   "sort": 27,
+   "price": 200
+  },
+  "paneer-jini-dosa": {
+   "name": "Paneer Jini Dosa",
+   "category": "Fusion Dosa",
+   "prepMin": 7,
+   "sort": 28,
+   "price": 230
+  },
+  "cheese-chinese-jini-dosa": {
+   "name": "Cheese Chinese Jini Dosa",
+   "category": "Fusion Dosa",
+   "prepMin": 7,
+   "sort": 29,
+   "price": 230
+  },
+  "pizza-dosa": {
+   "name": "Pizza Dosa",
+   "category": "Fusion Dosa",
+   "prepMin": 7,
+   "sort": 30,
+   "price": 250
+  },
+  "schezwan-chopsuey-dosa": {
+   "name": "Schezwan Chopsuey Dosa",
+   "category": "Fusion Dosa",
+   "prepMin": 7,
+   "sort": 31,
+   "price": 190
+  },
+  "cheese-schezwan-chopsuey-dosa": {
+   "name": "Cheese Schezwan Chopsuey Dosa",
+   "category": "Fusion Dosa",
+   "prepMin": 7,
+   "sort": 32,
+   "price": 220
+  },
+  "paneer-schezwan-sada-dosa": {
+   "name": "Paneer Schezwan Sada Dosa",
+   "category": "Fusion Dosa",
+   "prepMin": 7,
+   "sort": 33,
+   "price": 130
+  },
+  "cheese-paneer-schezwan-sada-dosa": {
+   "name": "Cheese Paneer Schezwan Sada Dosa",
+   "category": "Fusion Dosa",
+   "prepMin": 7,
+   "sort": 34,
+   "price": 150
+  },
+  "manchurian-dosa": {
+   "name": "Manchurian Dosa",
+   "category": "Fusion Dosa",
+   "prepMin": 7,
+   "sort": 35,
+   "price": 200
+  },
+  "cheese-manchurian-dosa": {
+   "name": "Cheese Manchurian Dosa",
+   "category": "Fusion Dosa",
+   "prepMin": 7,
+   "sort": 36,
+   "price": 230
+  },
+  "paneer-manchurian-dosa": {
+   "name": "Paneer Manchurian Dosa",
+   "category": "Fusion Dosa",
+   "prepMin": 7,
+   "sort": 37,
+   "price": 240
+  },
+  "mumbai-2-pune-special-dosa": {
+   "name": "Mumbai 2 Pune Special Dosa",
+   "category": "Fusion Dosa",
+   "prepMin": 7,
+   "sort": 38,
+   "price": 280,
+   "serves": 2
+  },
+  "khakra-dosa": {
+   "name": "Khakra Dosa",
+   "category": "Fusion Dosa",
+   "prepMin": 7,
+   "sort": 39,
+   "price": 130
+  },
+  "cheese-khakra-dosa": {
+   "name": "Cheese Khakra Dosa",
+   "category": "Fusion Dosa",
+   "prepMin": 7,
+   "sort": 40,
+   "price": 150
+  },
+  "kolhapuri-dosa": {
+   "name": "Kolhapuri Dosa",
+   "category": "Fusion Dosa",
+   "prepMin": 7,
+   "sort": 41,
+   "price": 190
+  },
+  "cheese-kolhapuri-dosa": {
+   "name": "Cheese Kolhapuri Dosa",
+   "category": "Fusion Dosa",
+   "prepMin": 7,
+   "sort": 42,
+   "price": 220
+  },
+  "corn-chilli-dosa": {
+   "name": "Corn Chilli Dosa",
+   "category": "Fusion Dosa",
+   "prepMin": 7,
+   "sort": 43,
+   "price": 200
+  },
+  "mexican-dosa": {
+   "name": "Mexican Dosa",
+   "category": "Fusion Dosa",
+   "prepMin": 7,
+   "sort": 44,
+   "price": 240
+  },
+  "cheese-volcano-dosa": {
+   "name": "Cheese Volcano Dosa",
+   "category": "Fusion Dosa",
+   "prepMin": 7,
+   "sort": 45,
+   "price": 240
+  },
+  "paneer-tikka-dosa": {
+   "name": "Paneer Tikka Dosa",
+   "category": "Fusion Dosa",
+   "prepMin": 7,
+   "sort": 46,
+   "price": 240
+  },
+  "lays-chilli-dosa": {
+   "name": "Lays Chilli Dosa",
+   "category": "Fusion Dosa",
+   "prepMin": 7,
+   "sort": 47,
+   "price": 250
+  },
+  "simba-dosa": {
+   "name": "Simba Dosa",
+   "category": "Fusion Dosa",
+   "prepMin": 7,
+   "sort": 48,
+   "price": 250
+  },
+  "paneer-lajawab-dosa": {
+   "name": "Paneer Lajawab Dosa",
+   "category": "Fusion Dosa",
+   "prepMin": 7,
+   "sort": 49,
+   "price": 290
+  },
+  "matka-dosa": {
+   "name": "Matka Dosa",
+   "category": "Fusion Dosa",
+   "prepMin": 7,
+   "sort": 50,
+   "price": 250
+  },
+  "burj-khalifa-dosa": {
+   "name": "Burj Khalifa Dosa",
+   "category": "Fusion Dosa",
+   "prepMin": 7,
+   "sort": 51
+  },
+  "chinese-bhel": {
+   "name": "Chinese Bhel",
+   "category": "Frankie & Chinese Bhel",
+   "prepMin": 4,
+   "sort": 52,
+   "price": 90
+  },
+  "cheese-chinese-bhel": {
+   "name": "Cheese Chinese Bhel",
+   "category": "Frankie & Chinese Bhel",
+   "prepMin": 4,
+   "sort": 53,
+   "price": 110
+  },
+  "manchurian-chinese-bhel": {
+   "name": "Manchurian Chinese Bhel",
+   "category": "Frankie & Chinese Bhel",
+   "prepMin": 4,
+   "sort": 54,
+   "price": 110
+  },
+  "cheese-manchurian-chinese-bhel": {
+   "name": "Cheese Manchurian Chinese Bhel",
+   "category": "Frankie & Chinese Bhel",
+   "prepMin": 4,
+   "sort": 55,
+   "price": 130
+  },
+  "veg-frankie": {
+   "name": "Veg Frankie",
+   "category": "Frankie & Chinese Bhel",
+   "prepMin": 4,
+   "sort": 56,
+   "price": 90
+  },
+  "veg-corn-frankie": {
+   "name": "Veg Corn Frankie",
+   "category": "Frankie & Chinese Bhel",
+   "prepMin": 4,
+   "sort": 57,
+   "price": 100
+  },
+  "veg-cheese-frankie": {
+   "name": "Veg Cheese Frankie",
+   "category": "Frankie & Chinese Bhel",
+   "prepMin": 4,
+   "sort": 58,
+   "price": 120
+  },
+  "veg-schezwan-frankie": {
+   "name": "Veg Schezwan Frankie",
+   "category": "Frankie & Chinese Bhel",
+   "prepMin": 4,
+   "sort": 59,
+   "price": 100
+  },
+  "veg-cheese-schezwan-frankie": {
+   "name": "Veg Cheese Schezwan Frankie",
+   "category": "Frankie & Chinese Bhel",
+   "prepMin": 4,
+   "sort": 60,
+   "price": 130
+  },
+  "paneer-frankie": {
+   "name": "Paneer Frankie",
+   "category": "Frankie & Chinese Bhel",
+   "prepMin": 4,
+   "sort": 61,
+   "price": 120
+  },
+  "paneer-cheese-frankie": {
+   "name": "Paneer Cheese Frankie",
+   "category": "Frankie & Chinese Bhel",
+   "prepMin": 4,
+   "sort": 62,
+   "price": 140
+  },
+  "paneer-schezwan-frankie": {
+   "name": "Paneer Schezwan Frankie",
+   "category": "Frankie & Chinese Bhel",
+   "prepMin": 4,
+   "sort": 63,
+   "price": 130
+  },
+  "paneer-schezwan-cheese-frankie": {
+   "name": "Paneer Schezwan Cheese Frankie",
+   "category": "Frankie & Chinese Bhel",
+   "prepMin": 4,
+   "sort": 64,
+   "price": 150
+  },
+  "mayonnaise-frankie": {
+   "name": "Mayonnaise Frankie",
+   "category": "Frankie & Chinese Bhel",
+   "prepMin": 4,
+   "sort": 65,
+   "price": 100
+  },
+  "cheese-mayonnaise-frankie": {
+   "name": "Cheese Mayonnaise Frankie",
+   "category": "Frankie & Chinese Bhel",
+   "prepMin": 4,
+   "sort": 66,
+   "price": 130
+  },
+  "chinese-frankie": {
+   "name": "Chinese Frankie",
+   "category": "Frankie & Chinese Bhel",
+   "prepMin": 4,
+   "sort": 67,
+   "price": 150
+  },
+  "cheese-chinese-frankie": {
+   "name": "Cheese Chinese Frankie",
+   "category": "Frankie & Chinese Bhel",
+   "prepMin": 4,
+   "sort": 68,
+   "price": 180
+  },
+  "manchurian-frankie": {
+   "name": "Manchurian Frankie",
+   "category": "Frankie & Chinese Bhel",
+   "prepMin": 4,
+   "sort": 69,
+   "price": 150
+  },
+  "cheese-manchurian-frankie": {
+   "name": "Cheese Manchurian Frankie",
+   "category": "Frankie & Chinese Bhel",
+   "prepMin": 4,
+   "sort": 70,
+   "price": 180
+  },
+  "paneer-manchurian-frankie": {
+   "name": "Paneer Manchurian Frankie",
+   "category": "Frankie & Chinese Bhel",
+   "prepMin": 4,
+   "sort": 71,
+   "price": 170
+  },
+  "cheese-paneer-manchurian-frankie": {
+   "name": "Cheese Paneer Manchurian Frankie",
+   "category": "Frankie & Chinese Bhel",
+   "prepMin": 4,
+   "sort": 72,
+   "price": 190
+  },
+  "sada-uttapam": {
+   "name": "Sada Uttapam",
+   "category": "Uttapam",
+   "prepMin": 6,
+   "sort": 73,
+   "price": 100
+  },
+  "cheese-sada-uttapam": {
+   "name": "Cheese Sada Uttapam",
+   "category": "Uttapam",
+   "prepMin": 6,
+   "sort": 74,
+   "price": 130
+  },
+  "onion-uttapam": {
+   "name": "Onion Uttapam",
+   "category": "Uttapam",
+   "prepMin": 6,
+   "sort": 75,
+   "price": 130
+  },
+  "cheese-onion-uttapam": {
+   "name": "Cheese Onion Uttapam",
+   "category": "Uttapam",
+   "prepMin": 6,
+   "sort": 76,
+   "price": 150
+  },
+  "tomato-uttapam": {
+   "name": "Tomato Uttapam",
+   "category": "Uttapam",
+   "prepMin": 6,
+   "sort": 77,
+   "price": 130
+  },
+  "cheese-tomato-uttapam": {
+   "name": "Cheese Tomato Uttapam",
+   "category": "Uttapam",
+   "prepMin": 6,
+   "sort": 78,
+   "price": 150
+  },
+  "onion-tomato-uttapam": {
+   "name": "Onion Tomato Uttapam",
+   "category": "Uttapam",
+   "prepMin": 6,
+   "sort": 79,
+   "price": 140
+  },
+  "cheese-onion-tomato-uttapam": {
+   "name": "Cheese Onion Tomato Uttapam",
+   "category": "Uttapam",
+   "prepMin": 6,
+   "sort": 80,
+   "price": 170
+  },
+  "masala-uttapam": {
+   "name": "Masala Uttapam",
+   "category": "Uttapam",
+   "prepMin": 6,
+   "sort": 81,
+   "price": 140
+  },
+  "cheese-masala-uttapam": {
+   "name": "Cheese Masala Uttapam",
+   "category": "Uttapam",
+   "prepMin": 6,
+   "sort": 82,
+   "price": 170
+  },
+  "onion-masala-uttapam": {
+   "name": "Onion Masala Uttapam",
+   "category": "Uttapam",
+   "prepMin": 6,
+   "sort": 83,
+   "price": 150
+  },
+  "cheese-onion-masala-uttapam": {
+   "name": "Cheese Onion Masala Uttapam",
+   "category": "Uttapam",
+   "prepMin": 6,
+   "sort": 84,
+   "price": 180
+  },
+  "mysore-uttapam": {
+   "name": "Mysore Uttapam",
+   "category": "Uttapam",
+   "prepMin": 6,
+   "sort": 85,
+   "price": 170
+  },
+  "cheese-mysore-uttapam": {
+   "name": "Cheese Mysore Uttapam",
+   "category": "Uttapam",
+   "prepMin": 6,
+   "sort": 86,
+   "price": 190
+  },
+  "special-pizza-uttapam": {
+   "name": "Special Pizza Uttapam",
+   "category": "Uttapam",
+   "prepMin": 6,
+   "sort": 87,
+   "price": 280,
+   "serves": 2
+  }
+ },
+ "settings": {
+  "acceptingOrders": true,
+  "tawas": 2,
+  "promotedId": "paneer-lajawab-dosa",
+  "bestIds": [
+   "simba-dosa",
+   "jini-dosa",
+   "pav-bhaji-dosa",
+   "schezwan-chopsuey-dosa",
+   "mumbai-2-pune-special-dosa",
+   "cheese-khakra-dosa",
+   "mexican-dosa"
+  ]
+ }
+}

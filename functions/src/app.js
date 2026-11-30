@@ -1,0 +1,53 @@
+const express = require("express");
+const rateLimit = require("express-rate-limit");
+const logger = require("firebase-functions/logger");
+const {session} = require("./session");
+const {getMenu, getKitchen} = require("./catalog");
+const orders = require("./orders");
+const recovery = require("./recovery");
+const adminApi = require("./admin");
+
+// Cloud Functions doesn't always fill in req.ip.
+const clientIp = (req) => req.ip ||
+  String(req.headers["x-forwarded-for"] || "").split(",")[0].trim() || "?";
+
+const limit = (max, minutes) => rateLimit({
+  windowMs: minutes * 60 * 1000,
+  limit: max,
+  keyGenerator: clientIp,
+  standardHeaders: "draft-8",
+  legacyHeaders: false,
+  message: {error: "Too many requests. Please try again later."},
+});
+
+const api = express.Router(); // eslint-disable-line new-cap
+api.use(limit(300, 15));
+api.get("/menu", getMenu);
+api.get("/kitchen", getKitchen);
+api.post("/orders", limit(20, 60), session(false), orders.create);
+api.get("/orders/:id", session(true), orders.get);
+api.get("/me", session(true), orders.me);
+api.post("/recovery/create", limit(10, 60), session(true), recovery.create);
+api.post("/recovery/confirm", session(true), recovery.confirm);
+api.post("/recover", limit(5, 60), recovery.recover);
+
+const adminRoutes = express.Router(); // eslint-disable-line new-cap
+adminRoutes.use(adminApi.requireAdmin);
+adminRoutes.get("/orders", adminApi.listOrders);
+adminRoutes.post("/orders/:id/status", adminApi.setStatus);
+adminRoutes.post("/settings/open", adminApi.setOpen);
+api.use("/admin", adminRoutes);
+
+const app = express();
+app.set("trust proxy", 1);
+app.disable("x-powered-by");
+app.use("/api", api);
+// eslint-disable-next-line no-unused-vars
+app.use((err, req, res, next) => {
+  const status = err.status >= 400 && err.status < 500 ? err.status : 500;
+  if (status === 500) logger.error(err);
+  res.status(status).json({error: status === 500 ?
+    "Something went wrong. Please try again." : "Bad request"});
+});
+
+module.exports = app;

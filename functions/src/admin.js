@@ -1,5 +1,13 @@
-const {admin, db} = require("./db");
-const {activeOrders, clearQueue, clearCatalog} = require("./catalog");
+const {ServerValue} = require("firebase-admin/database");
+const {admin, db, istDay} = require("./db");
+const {catalog, activeOrders, clearQueue, clearCatalog} = require("./catalog");
+
+const inc = ServerValue.increment;
+const DAY_MS = 24 * 60 * 60 * 1000;
+const ID = /^[-\w]{1,40}$/;
+const UID = /^[a-f0-9]{32}$/;
+const DATE = /^\d{4}-\d{2}-\d{2}$/;
+const KEY = /^[^.#$/[\]]{1,40}$/; // Allowed as a database key.
 
 // Allowed status changes. "preparing" means payment was received.
 const NEXT = {
@@ -9,6 +17,20 @@ const NEXT = {
   ready: ["served"],
 };
 const DONE = ["served", "rejected"];
+
+const int = (v, min, max) => Number.isInteger(v) && v >= min && v <= max;
+const bad = (res, error = "Please check the details.") =>
+  res.status(400).json({error});
+const notFound = (res) => res.status(404).json({error: "Not found"});
+const istStart = (day) => Date.parse(`${day}T00:00:00+05:30`);
+
+// Valid "from"/"to" query dates no more than maxDays apart, or null.
+const range = (q, maxDays) => {
+  const {from, to} = q;
+  if (!DATE.test(from) || !DATE.test(to)) return null;
+  const days = (istStart(to) - istStart(from)) / DAY_MS;
+  return days >= 0 && days < maxDays ? {from, to} : null;
+};
 
 // Only Firebase Auth users with the `admin` custom claim get through.
 const requireAdmin = async (req, res, next) => {
@@ -21,37 +43,218 @@ const requireAdmin = async (req, res, next) => {
   next();
 };
 
+// Running totals for reports and customers, added once an order is paid.
+const recordSale = (o) => {
+  const day = istDay(o.createdAt);
+  const c = `customers/${o.uid}`;
+  const paths = {
+    [`stats/${day}/orders`]: inc(1),
+    [`stats/${day}/revenue`]: inc(o.total),
+    [`stats/${day}/${o.pay}`]: inc(o.total),
+    [`${c}/name`]: o.name,
+    [`${c}/orders`]: inc(1),
+    [`${c}/spent`]: inc(o.total),
+    [`${c}/lastAt`]: o.createdAt,
+  };
+  if (o.phone) paths[`${c}/phone`] = o.phone;
+  const qty = {};
+  for (const i of o.items) qty[i.id] = (qty[i.id] || 0) + i.qty;
+  for (const i of o.items) {
+    const d = `stats/${day}/dishes/${i.id}`;
+    paths[`${d}/name`] = i.name;
+    paths[`${d}/qty`] = inc(qty[i.id]);
+    paths[`${d}/revenue`] = inc(qty[i.id] * i.price);
+  }
+  return db.ref().update(paths);
+};
+
 // GET /admin/orders: everything the kitchen still has to deal with.
 const listOrders = async (req, res) => {
   clearQueue();
-  res.json({orders: await activeOrders()});
+  const [orders, {settings}] = await Promise.all([activeOrders(), catalog()]);
+  res.json({orders, open: settings.acceptingOrders !== false});
 };
 
 // POST /admin/orders/:id/status {status}
 const setStatus = async (req, res) => {
   const {status} = req.body || {};
-  if (!/^[-\w]{20}$/.test(req.params.id)) {
-    return res.status(404).json({error: "Order not found"});
-  }
-  const {committed} = await db.ref(`orders/${req.params.id}`)
+  if (!ID.test(req.params.id)) return notFound(res);
+  const {committed, snapshot} = await db.ref(`orders/${req.params.id}`)
       .transaction((o) => {
         if (o === null) return null; // Not loaded yet; Firebase retries.
         if (!(NEXT[o.status] || []).includes(status)) return; // Abort.
         return {...o, status, active: !DONE.includes(status),
           [`${status}At`]: Date.now()};
       });
-  if (!committed) {
+  if (!committed || !snapshot.exists()) {
     return res.status(409).json({error: "Order changed. Refresh and retry."});
   }
+  if (status === "preparing") await recordSale(snapshot.val());
   clearQueue();
   res.json({status});
 };
 
-// POST /admin/settings/open {open}
-const setOpen = async (req, res) => {
-  await db.ref("settings/acceptingOrders").set(req.body.open === true);
-  clearCatalog();
-  res.json({open: req.body.open === true});
+// GET /admin/orders/history?from&to (up to 92 days)
+const orderHistory = async (req, res) => {
+  const r = range(req.query, 92);
+  if (!r) return bad(res, "Pick a date range of up to 3 months.");
+  const snap = await db.ref("orders").orderByChild("createdAt")
+      .startAt(istStart(r.from)).endAt(istStart(r.to) + DAY_MS - 1).get();
+  const orders = [];
+  snap.forEach((s) => {
+    orders.unshift({id: s.key, ...s.val()});
+  });
+  res.json({orders});
 };
 
-module.exports = {requireAdmin, listOrders, setStatus, setOpen};
+// POST /admin/settings: any of the fields below.
+const updateSettings = async (req, res) => {
+  const b = req.body || {};
+  const s = {};
+  if ("acceptingOrders" in b) s.acceptingOrders = b.acceptingOrders === true;
+  if ("tawas" in b) {
+    if (!int(b.tawas, 1, 20)) return bad(res);
+    s.tawas = b.tawas;
+  }
+  if ("promotedId" in b) {
+    if (b.promotedId !== null && !ID.test(b.promotedId)) return bad(res);
+    s.promotedId = b.promotedId;
+  }
+  if ("bestIds" in b) {
+    const ids = b.bestIds;
+    if (!Array.isArray(ids) || ids.length > 8 ||
+        !ids.every((x) => typeof x === "string" && ID.test(x))) {
+      return bad(res);
+    }
+    s.bestIds = ids;
+  }
+  if ("sectionDiscounts" in b) {
+    const d = b.sectionDiscounts;
+    if (!d || typeof d !== "object" ||
+        !Object.entries(d).every(([k, v]) => KEY.test(k) && int(v, 0, 90))) {
+      return bad(res);
+    }
+    s.sectionDiscounts = d;
+  }
+  await db.ref("settings").update(s);
+  clearCatalog();
+  res.json(s);
+};
+
+// GET /admin/menu: every dish with its raw fields, plus settings.
+const getMenu = async (req, res) => {
+  clearCatalog();
+  res.json(await catalog());
+};
+
+// A clean dish record from input, or null if any field is invalid.
+const dish = (b, sort) => {
+  const d = {
+    name: typeof b.name === "string" ? b.name.trim() : "",
+    category: typeof b.category === "string" ? b.category.trim() : "",
+    price: b.price ?? null,
+    discount: b.discount ?? 0,
+    prepMin: b.prepMin ?? 5,
+    serves: b.serves ?? 1,
+    available: b.available !== false,
+    img: b.img || null,
+    sort,
+  };
+  const ok = d.name && d.name.length <= 60 && KEY.test(d.category) &&
+    (d.price === null || int(d.price, 1, 5000)) && int(d.discount, 0, 90) &&
+    int(d.prepMin, 1, 60) && int(d.serves, 1, 10) &&
+    // A full https URL, or a path on this site such as /dishes/x.jpg.
+    (d.img === null || /^(https:\/\/|\/(?!\/))\S{1,490}$/.test(d.img));
+  return ok ? d : null;
+};
+
+// POST /admin/menu (new dish) and PUT /admin/menu/:id (edit dish)
+const saveDish = async (req, res) => {
+  const id = req.params.id || db.ref("menu").push().key;
+  if (!ID.test(id)) return notFound(res);
+  const ref = db.ref(`menu/${id}`);
+  const old = req.params.id ? (await ref.get()).val() : {sort: Date.now()};
+  if (!old) return notFound(res);
+  const d = dish({...old, ...req.body}, old.sort);
+  if (!d) return bad(res);
+  await ref.set(d);
+  clearCatalog();
+  res.json({id, ...d});
+};
+
+// DELETE /admin/menu/:id, also removing it from the home page.
+const deleteDish = async (req, res) => {
+  const id = req.params.id;
+  if (!ID.test(id)) return notFound(res);
+  const {settings} = await catalog();
+  const paths = {[`menu/${id}`]: null};
+  if (settings.promotedId === id) paths["settings/promotedId"] = null;
+  if ((settings.bestIds || []).includes(id)) {
+    paths["settings/bestIds"] = settings.bestIds.filter((x) => x !== id);
+  }
+  await db.ref().update(paths);
+  clearCatalog();
+  res.json({ok: true});
+};
+
+// GET /admin/customers: everyone who has paid for an order.
+const listCustomers = async (req, res) => {
+  const [customers, blocked] = await Promise.all([
+    db.ref("customers").get(), db.ref("blocked").get(),
+  ]);
+  const b = blocked.val() || {};
+  const list = Object.entries(customers.val() || {})
+      .map(([uid, c]) => ({uid, ...c, blocked: !!b[uid]}))
+      .sort((x, y) => y.spent - x.spent);
+  res.json({customers: list});
+};
+
+// GET /admin/customers/:uid: every order by one customer.
+const getCustomer = async (req, res) => {
+  const uid = req.params.uid;
+  if (!UID.test(uid)) return notFound(res);
+  const [snap, blocked] = await Promise.all([
+    db.ref("orders").orderByChild("uid").equalTo(uid).get(),
+    db.ref(`blocked/${uid}`).get(),
+  ]);
+  const orders = [];
+  snap.forEach((s) => {
+    orders.push({id: s.key, ...s.val()});
+  });
+  orders.sort((a, b) => b.createdAt - a.createdAt);
+  res.json({orders, blocked: blocked.exists()});
+};
+
+// POST /admin/customers/:uid/block {blocked}
+const setBlocked = async (req, res) => {
+  const uid = req.params.uid;
+  if (!UID.test(uid)) return notFound(res);
+  const blocked = (req.body || {}).blocked === true;
+  await db.ref(`blocked/${uid}`).set(blocked || null);
+  res.json({blocked});
+};
+
+// GET /admin/reports?from&to (up to a year): totals and sales per dish.
+const reports = async (req, res) => {
+  const r = range(req.query, 366);
+  if (!r) return bad(res, "Pick a date range of up to a year.");
+  const snap = await db.ref("stats").orderByKey().startAt(r.from).endAt(r.to)
+      .get();
+  const t = {revenue: 0, orders: 0, upi: 0, cash: 0};
+  const dishes = {};
+  snap.forEach((day) => {
+    const v = day.val();
+    for (const k of Object.keys(t)) t[k] += v[k] || 0;
+    for (const [id, x] of Object.entries(v.dishes || {})) {
+      const a = dishes[id] ||= {id, name: x.name, qty: 0, revenue: 0};
+      a.qty += x.qty || 0;
+      a.revenue += x.revenue || 0;
+    }
+  });
+  res.json({...t, dishes: Object.values(dishes).sort((a, b) => b.qty - a.qty)});
+};
+
+module.exports = {
+  requireAdmin, listOrders, setStatus, orderHistory, updateSettings, getMenu,
+  saveDish, deleteDish, listCustomers, getCustomer, setBlocked, reports,
+};

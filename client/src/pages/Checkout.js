@@ -17,6 +17,9 @@ export default function Checkout() {
 
   const set = (k) => (e) => setForm({...form, [k]: e.target.value});
   const {lines, total} = cartLines(cart, menu?.items || []);
+  // This cart's cook time, on top of the orders already in the queue.
+  const cookMin = lines.reduce((n, l) => n + l.qty * l.prepMin, 0);
+  const readyMin = kitchen && kitchen.waitMin + Math.ceil(cookMin / kitchen.tawas);
 
   const submit = async (e) => {
     e.preventDefault();
@@ -57,7 +60,8 @@ export default function Checkout() {
         <h1>Almost there!</h1>
         {kitchen && (
           <p className="note">
-            {kitchen.queue} orders ahead · ready in about {kitchen.waitMin} min
+            {kitchen.queue ? `${kitchen.queue} order${kitchen.queue > 1 ? "s" : ""} ahead`
+              : "No orders ahead"} · ready in about {readyMin} min
           </p>
         )}
         <label>Your name
@@ -101,9 +105,14 @@ export default function Checkout() {
         <h2>Order summary</h2>
         {lines.map((l) => (
           <p key={l.id} className="row between">
-            <span>{l.qty} × {l.name}</span><span>{money(l.qty * l.finalPrice)}</span>
+            <span>{l.qty} × {l.name}<br />
+              <small className="muted">⏱ {l.prepMin} min each</small></span>
+            <span>{money(l.qty * l.finalPrice)}</span>
           </p>
         ))}
+        <p className="row between muted small">
+          <span>Cooking time</span><span>~{Math.ceil(cookMin / (kitchen?.tawas || 1))} min</span>
+        </p>
         <p className="row between total"><span>Total</span><span>{money(total)}</span></p>
         {error && <p className="error" role="alert">{error}</p>}
         <button form="checkout" className="btn btn-primary block"

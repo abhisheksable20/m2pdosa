@@ -114,6 +114,11 @@ legend { font-weight: 600; margin-bottom: 8px; }
 .chips button { flex: none; min-height: 44px; padding: 0 16px; border-radius: 999px;
   border: 2px solid var(--ink); background: #fff; font-weight: 600; }
 .chips button[aria-pressed="true"] { background: var(--marigold); }
+.see-all { display: inline-flex; align-items: center; gap: 6px; min-height: 36px;
+  padding: 0 14px; border-radius: 999px; background: var(--plum-tint); color: var(--plum);
+  font: 600 14px var(--display); text-decoration: none; }
+.see-all svg { transition: translate 0.15s; }
+.see-all:hover svg { translate: 3px; }
 .search { width: 100%; border-radius: 999px; }
 
 /* Cards */

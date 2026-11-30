@@ -5,27 +5,41 @@ import Header from "./components/Header";
 import Home from "./pages/Home";
 import Menu from "./pages/Menu";
 
-// Pages off the first-visit path load on demand.
+// Pages off the first-visit path load on demand. Customers never download
+// the admin panel or the Firebase Auth library.
 const Checkout = lazy(() => import("./pages/Checkout"));
 const Order = lazy(() => import("./pages/Order"));
 const MyOrders = lazy(() => import("./pages/MyOrders"));
 const Recover = lazy(() => import("./pages/Recover"));
+const AdminApp = lazy(() => import("./admin/AdminApp"));
 
-export default function App() {
+const loading = <main className="wrap"><p>Loading…</p></main>;
+
+function Shop() {
   return (
     <CartProvider>
       <Header />
-      <Suspense fallback={<main className="wrap"><p>Loading…</p></main>}>
+      <Suspense fallback={loading}>
         <Routes>
-          <Route path="/" element={<Home />} />
-          <Route path="/menu" element={<Menu />} />
-          <Route path="/checkout" element={<Checkout />} />
-          <Route path="/order/:id" element={<Order />} />
-          <Route path="/my-orders" element={<MyOrders />} />
-          <Route path="/recover" element={<Recover />} />
+          <Route index element={<Home />} />
+          <Route path="menu" element={<Menu />} />
+          <Route path="checkout" element={<Checkout />} />
+          <Route path="order/:id" element={<Order />} />
+          <Route path="my-orders" element={<MyOrders />} />
+          <Route path="recover" element={<Recover />} />
           <Route path="*" element={<Home />} />
         </Routes>
       </Suspense>
     </CartProvider>
+  );
+}
+
+export default function App() {
+  return (
+    <Routes>
+      <Route path="/admin/*" element={
+        <Suspense fallback={loading}><AdminApp /></Suspense>} />
+      <Route path="/*" element={<Shop />} />
+    </Routes>
   );
 }

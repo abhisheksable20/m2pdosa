@@ -34,8 +34,17 @@ api.post("/recover", limit(5, 60), recovery.recover);
 const adminRoutes = express.Router(); // eslint-disable-line new-cap
 adminRoutes.use(adminApi.requireAdmin);
 adminRoutes.get("/orders", adminApi.listOrders);
+adminRoutes.get("/orders/history", adminApi.orderHistory);
 adminRoutes.post("/orders/:id/status", adminApi.setStatus);
-adminRoutes.post("/settings/open", adminApi.setOpen);
+adminRoutes.post("/settings", adminApi.updateSettings);
+adminRoutes.get("/menu", adminApi.getMenu);
+adminRoutes.post("/menu", adminApi.saveDish);
+adminRoutes.put("/menu/:id", adminApi.saveDish);
+adminRoutes.delete("/menu/:id", adminApi.deleteDish);
+adminRoutes.get("/customers", adminApi.listCustomers);
+adminRoutes.get("/customers/:uid", adminApi.getCustomer);
+adminRoutes.post("/customers/:uid/block", adminApi.setBlocked);
+adminRoutes.get("/reports", adminApi.reports);
 api.use("/admin", adminRoutes);
 
 const app = express();

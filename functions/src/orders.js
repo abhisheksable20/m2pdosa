@@ -1,5 +1,5 @@
 const crypto = require("crypto");
-const {db} = require("./db");
+const {db, istDay} = require("./db");
 const {newSession, setCookie} = require("./session");
 const {newKey} = require("./recovery");
 const {catalog, activeOrders, clearQueue, finalPrice, waitMinutes} =
@@ -44,9 +44,7 @@ const create = async (req, res) => {
         .json({error: "Sorry, we can't take your order right now."});
   }
 
-  const day = new Date().toLocaleDateString("en-CA",
-      {timeZone: "Asia/Kolkata"});
-  const {snapshot} = await db.ref(`counters/${day}`)
+  const {snapshot} = await db.ref(`counters/${istDay()}`)
       .transaction((n) => (n || 0) + 1);
   const now = Date.now();
   const id = db.ref("orders").push().key;

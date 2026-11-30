@@ -3,6 +3,6 @@
     ".read": false,
     ".write": false,
     "sessions": {".indexOn": ["userId"]},
-    "orders": {".indexOn": ["uid", "active"]}
+    "orders": {".indexOn": ["uid", "active", "createdAt"]}
   }
 }

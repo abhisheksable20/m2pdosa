@@ -78,8 +78,17 @@ legend { font-weight: 600; margin-bottom: 8px; }
 .tabs a { flex: none; padding: 8px 16px; border-radius: 999px; color: var(--ink);
   text-decoration: none; }
 .tabs a.active { background: var(--plum); color: #fff; }
-.strip { background: var(--plum); color: #fff; }
-.strip .wrap { display: block; padding-top: 10px; padding-bottom: 10px; font-weight: 700; }
+/* Live / Closed pill with a pulsing dot */
+.live { --c: #1E9E4A; flex: none; display: inline-flex; align-items: center; gap: 6px;
+  padding: 3px 12px; border-radius: 999px; border: 2px solid var(--c); background: #fff;
+  color: var(--c); font: 700 13px var(--display); text-transform: uppercase; letter-spacing: 0.04em;
+  animation: glow 1.6s ease-in-out infinite; }
+.live.closed { --c: var(--red); }
+.live::before { content: ""; width: 10px; height: 10px; border-radius: 50%;
+  background: var(--c); animation: dim 1.6s ease-in-out infinite; }
+@keyframes glow { 50% { box-shadow: 0 0 12px 2px color-mix(in srgb, var(--c) 55%, transparent); } }
+@keyframes dim { 50% { opacity: 0.25; } }
+@media (prefers-reduced-motion: reduce) { .live, .live::before { animation: none; } }
 .cart-btn { position: relative; display: grid; place-items: center; width: 52px; height: 52px;
   border-radius: 50%; background: var(--plum); color: #fff; }
 .badge { position: absolute; top: -4px; right: -4px; min-width: 22px; height: 22px;
@@ -115,8 +124,16 @@ legend { font-weight: 600; margin-bottom: 8px; }
   display: flex; flex-direction: column; gap: 4px; }
 .card.dark a { color: var(--marigold); }
 .promo { display: flex; flex-direction: column; gap: 10px; align-items: flex-start; }
+.promo-foot { align-self: stretch; display: flex; flex-wrap: wrap; gap: 12px;
+  align-items: center; justify-content: space-between; }
+/* Dish photo behind the text, darkened at the bottom so the text stays readable. */
+.promo.has-img { min-height: 260px; color: #fff; background:
+  linear-gradient(to top, rgb(36 26 40 / 0.9), rgb(36 26 40 / 0.15) 70%) ,
+  var(--img) center / cover; }
+.promo.has-img h2 { color: #fff; margin-top: auto; }
 .promo h2 { font-size: clamp(32px, 6vw, 56px); color: var(--plum); }
-.hero-title { font-size: clamp(28px, 5vw, 44px); }
+.hero-title { font-size: clamp(24px, 5vw, 44px); }
+.title-row { display: flex; align-items: center; gap: 12px; }
 .tag { flex: none; font-size: 11px; font-weight: 700; padding: 3px 8px; border-radius: 999px;
   background: var(--marigold); }
 .tag-red { background: var(--red); color: #fff; text-transform: uppercase; }

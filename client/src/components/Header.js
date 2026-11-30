@@ -20,7 +20,7 @@ export default function Header() {
       <div className="wrap header-row">
         <Link to="/" className="brand">
           <img src="/logo.png" alt="" width="48" height="48" />
-          <span>Mumbai 2 Pune Dosa</span>
+          <span>Mumbai 2 Pune Dosa<small>Dosa · Uttapam · Frankie</small></span>
         </Link>
         <nav className="tabs" aria-label="Main">
           {TABS.map(([to, label]) => (

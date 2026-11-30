@@ -16,20 +16,9 @@ export default function Home() {
 
   return (
     <>
-      {kitchen && (
-        <div className="strip">
-          <div className="wrap row">
-            {kitchen.open ? (
-              <>
-                <b>Kitchen live</b>
-                <span>{kitchen.queue} orders in the queue</span>
-                {kitchen.avgPrepMin &&
-                  <span>~{kitchen.avgPrepMin} min per dish</span>}
-                <span>New orders ready in ~{kitchen.waitMin} min</span>
-              </>
-            ) : <b>We're not taking orders right now.</b>}
-          </div>
-        </div>
+      {kitchen && !kitchen.open && (
+        <p className="strip"><span className="wrap">
+          We're not taking orders right now.</span></p>
       )}
       <main className="wrap stack">
         <h1 className="hero-title">kuch naya hojaye?</h1>

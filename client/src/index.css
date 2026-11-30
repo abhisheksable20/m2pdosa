@@ -78,23 +78,22 @@ legend { font-weight: 600; margin-bottom: 8px; }
 .tabs a { flex: none; padding: 8px 16px; border-radius: 999px; color: var(--ink);
   text-decoration: none; }
 .tabs a.active { background: var(--plum); color: #fff; }
-/* Live / Closed pill with a pulsing dot */
-.live { --c: #1E9E4A; flex: none; display: inline-flex; align-items: center; gap: 6px;
-  padding: 3px 12px; border-radius: 999px; border: 2px solid var(--c); background: #fff;
-  color: var(--c); font: 700 13px var(--display); text-transform: uppercase; letter-spacing: 0.04em;
-  animation: glow 1.6s ease-in-out infinite; }
+/* Live / Closed pill: small, with a softly pulsing dot */
+.live { --c: #1E9E4A; flex: none; display: inline-flex; align-items: center; gap: 5px;
+  padding: 1px 8px; border-radius: 999px; border: 1px solid var(--c); color: var(--c);
+  font: 600 11px/18px var(--display); text-transform: uppercase; letter-spacing: 0.04em; }
 .live.closed { --c: var(--red); }
-.live::before { content: ""; width: 10px; height: 10px; border-radius: 50%;
-  background: var(--c); animation: dim 1.6s ease-in-out infinite; }
-@keyframes glow { 50% { box-shadow: 0 0 12px 2px color-mix(in srgb, var(--c) 55%, transparent); } }
-@keyframes dim { 50% { opacity: 0.25; } }
-@media (prefers-reduced-motion: reduce) { .live, .live::before { animation: none; } }
+.live::before { content: ""; width: 6px; height: 6px; border-radius: 50%;
+  background: var(--c); animation: dim 2.4s ease-in-out infinite; }
+@keyframes dim { 50% { opacity: 0.35; } }
+@media (prefers-reduced-motion: reduce) { .live::before { animation: none; } }
 .cart-btn { position: relative; display: grid; place-items: center; width: 52px; height: 52px;
   border-radius: 50%; background: var(--plum); color: #fff; }
 .badge { position: absolute; top: -4px; right: -4px; min-width: 22px; height: 22px;
   padding: 0 6px; border-radius: 999px; background: #fff; color: var(--plum);
   border: 2px solid var(--plum); font: 700 12px/18px var(--display); text-align: center; }
 @media (max-width: 767px) {
+  .tabs a { flex: 1; text-align: center; padding-inline: 8px; }
   .cart-btn { position: fixed; right: 16px; bottom: 16px; z-index: 10; width: 60px;
     height: 60px; border: 3px solid var(--marigold); box-shadow: 0 6px 16px rgb(0 0 0 / 0.25); }
   .site-header ~ main { padding-bottom: 96px; } /* keeps the floating cart off content */
@@ -133,7 +132,7 @@ legend { font-weight: 600; margin-bottom: 8px; }
 .promo.has-img h2 { color: #fff; margin-top: auto; }
 .promo h2 { font-size: clamp(32px, 6vw, 56px); color: var(--plum); }
 .hero-title { font-size: clamp(24px, 5vw, 44px); }
-.title-row { display: flex; align-items: center; gap: 12px; }
+.title-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
 .tag { flex: none; font-size: 11px; font-weight: 700; padding: 3px 8px; border-radius: 999px;
   background: var(--marigold); }
 .tag-red { background: var(--red); color: #fff; text-transform: uppercase; }

@@ -1,0 +1,125 @@
+const crypto = require("crypto");
+const {db} = require("./db");
+const {newSession, setCookie} = require("./session");
+const {newKey} = require("./recovery");
+const {catalog, activeOrders, clearQueue, finalPrice, waitMinutes} =
+  require("./catalog");
+
+const PAID = ["preparing", "ready", "served"];
+const ORDER_ID = /^[-\w]{20}$/;
+
+const text = (v, max) => typeof v === "string" ? v.trim().slice(0, max) : "";
+const bad = (res, error) => res.status(400).json({error});
+
+// POST /orders: the first order also creates the account and session.
+const create = async (req, res) => {
+  const b = req.body || {};
+  const name = text(b.name, 40);
+  const phone = text(b.phone, 10);
+  const items = Array.isArray(b.items) ? b.items : [];
+  if (!name || (phone && !/^[6-9]\d{9}$/.test(phone)) ||
+      !["dine", "take"].includes(b.mode) || !["cash", "upi"].includes(b.pay) ||
+      !items.length || items.length > 30) {
+    return bad(res, "Please check your order details.");
+  }
+
+  const {menu, settings} = await catalog();
+  if (settings.acceptingOrders === false) {
+    return res.status(503).json({error: "We're not taking orders right now."});
+  }
+  const lines = [];
+  for (const {id, qty} of items) {
+    const m = Object.hasOwn(menu, id) ? menu[id] : null;
+    if (!m || m.available === false || m.price == null ||
+        !Number.isInteger(qty) || qty < 1 || qty > 20) {
+      return bad(res, "Some items are no longer available. Please refresh.");
+    }
+    lines.push({id, name: m.name, qty, price: finalPrice(m, settings),
+      prepMin: m.prepMin || 5});
+  }
+
+  let uid = req.uid;
+  if (uid && (await db.ref(`blocked/${uid}`).get()).exists()) {
+    return res.status(403)
+        .json({error: "Sorry, we can't take your order right now."});
+  }
+
+  const day = new Date().toLocaleDateString("en-CA",
+      {timeZone: "Asia/Kolkata"});
+  const {snapshot} = await db.ref(`counters/${day}`)
+      .transaction((n) => (n || 0) + 1);
+  const now = Date.now();
+  const id = db.ref("orders").push().key;
+  const paths = {};
+  let sess = null;
+  let key = null;
+  if (!uid) {
+    uid = crypto.randomBytes(16).toString("hex");
+    sess = newSession(uid);
+    key = newKey(uid);
+    Object.assign(paths, sess.paths, key.paths,
+        {[`users/${uid}/userDetail`]: {createdAt: now}});
+  }
+  paths[`orders/${id}`] = {
+    uid,
+    token: snapshot.val(),
+    name,
+    phone: phone || null,
+    mode: b.mode,
+    table: b.mode === "dine" && text(b.table, 6) || null,
+    notes: text(b.notes, 200) || null,
+    pay: b.pay,
+    items: lines,
+    total: lines.reduce((n, l) => n + l.qty * l.price, 0),
+    status: "pending",
+    active: true,
+    createdAt: now,
+  };
+  await db.ref().update(paths);
+  clearQueue();
+  if (sess) setCookie(res, sess.id);
+  res.status(201).json({id, token: snapshot.val(),
+    recoveryKey: key && key.key});
+};
+
+// GET /orders/:id (signed in): the customer's own order, with queue info.
+const get = async (req, res) => {
+  const id = req.params.id;
+  const o = ORDER_ID.test(id) && (await db.ref(`orders/${id}`).get()).val();
+  if (!o || o.uid !== req.uid) {
+    return res.status(404).json({error: "Order not found"});
+  }
+  const {uid, ...order} = o; // eslint-disable-line no-unused-vars
+  if (o.active) {
+    const [{settings}, queue] = await Promise.all([catalog(), activeOrders()]);
+    const i = queue.findIndex((q) => q.id === id);
+    const upToMine = i < 0 ? [...queue, o] : queue.slice(0, i + 1);
+    order.ahead = upToMine.length - 1;
+    order.waitMin = waitMinutes(upToMine, settings);
+  }
+  res.json({id, ...order});
+};
+
+// GET /me (signed in): order history, total spent and recovery key status.
+const me = async (req, res) => {
+  const [snap, rec] = await Promise.all([
+    db.ref("orders").orderByChild("uid").equalTo(req.uid).get(),
+    db.ref(`users/${req.uid}/recovery`).get(),
+  ]);
+  const orders = [];
+  snap.forEach((s) => {
+    const {uid, ...o} = s.val(); // eslint-disable-line no-unused-vars
+    orders.push({id: s.key, ...o});
+  });
+  orders.sort((a, b) => b.createdAt - a.createdAt);
+  const paid = orders.filter((o) => PAID.includes(o.status));
+  const r = rec.val();
+  res.json({
+    orders,
+    spent: paid.reduce((n, o) => n + o.total, 0),
+    paidCount: paid.length,
+    recovery: {exists: !!r, confirmed: !!(r && r.confirmedAt)},
+  });
+};
+
+module.exports = {create, get, me};

@@ -4,6 +4,7 @@ import {useCart} from "../cart";
 import {prepText} from "../components/DishRow";
 import {Arrow, Clock, Plate, Plus} from "../components/icons";
 import Stepper from "../components/Stepper";
+import {PAID, STATUS, itemsText} from "../orderStatus";
 
 const STEPS = [
   ["Pick your dosas", "Add to the basket and send your order."],
@@ -43,6 +44,38 @@ const Station = ({children}) => (
   <div className="station"><span className="station-dot" />{children}</div>
 );
 
+// For returning customers: a live order to track, or their last meal to repeat.
+function Welcome({me, onAgain}) {
+  const live = me.orders.find((o) => o.active);
+  const last = me.orders.find((o) => !o.active && PAID.includes(o.status));
+  const name = me.orders[0].name;
+  return (
+    <section className="welcome" aria-label="Welcome back">
+      <div className="welcome-head">
+        <span className="avatar" aria-hidden="true">{name[0].toUpperCase()}</span>
+        <p><small>Welcome back</small><b>{name}</b></p>
+      </div>
+      {live ? (
+        <Link to={`/order/${live.id}`} className="welcome-box live-box">
+          <small><span className="live-dot" />Token #{live.token} · {STATUS[live.status][0]}</small>
+          <span>{itemsText(live.items)}</span>
+          <b>Track your order <Arrow /></b>
+        </Link>
+      ) : last && (
+        <div className="welcome-box">
+          <small>Last time you had</small>
+          <span>{itemsText(last.items)}</span>
+          <button className="btn btn-primary" onClick={() => onAgain(last.items)}>Order it again</button>
+        </div>
+      )}
+      <div className="welcome-foot">
+        <span><b>{money(me.spent)}</b> spent · <b>{me.paidCount}</b> order{me.paidCount === 1 ? "" : "s"}</span>
+        <Link to="/my-orders" className="see-all">My orders <Arrow /></Link>
+      </div>
+    </section>
+  );
+}
+
 export default function Home() {
   const navigate = useNavigate();
   const {cart, change} = useCart();
@@ -59,6 +92,10 @@ export default function Home() {
   const sections = new Map();
   for (const i of items) sections.set(i.category, (sections.get(i.category) || 0) + 1);
 
+  const orderAgain = (items) => {
+    for (const l of items) change(l.id, l.qty);
+    navigate("/checkout");
+  };
   const orderPromo = () => {
     if (!cart[promo.id]) change(promo.id, 1);
     navigate("/checkout");
@@ -94,14 +131,7 @@ export default function Home() {
             </div>
           </section>
         )}
-        {me?.paidCount > 0 && (
-          <section className="card dark">
-            <span>Welcome back</span>
-            <p className="big">{money(me.spent)}</p>
-            <span>spent across {me.paidCount} orders</span>
-            <Link to="/my-orders">See my orders →</Link>
-          </section>
-        )}
+        {me?.orders.length > 0 && <Welcome me={me} onAgain={orderAgain} />}
       </div>
 
       <div className="home-grid">

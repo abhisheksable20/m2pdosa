@@ -2,20 +2,12 @@ import {useState} from "react";
 import {Link} from "react-router-dom";
 import {api, hasAccount, money, useLoad} from "../api";
 import KeyCard from "../components/KeyCard";
+import {PAID, STATUS, itemsText} from "../orderStatus";
 import {Arrow, Plate} from "../components/icons";
-
-const STATUS = {
-  pending: ["Waiting", "s-live"], accepted: ["Pay at counter", "s-live"],
-  preparing: ["On the tawa", "s-live"], ready: ["Ready", "s-live"],
-  served: ["Served", "s-ok"], rejected: ["Not accepted", "s-no"],
-};
-const PAID = ["preparing", "ready", "served"];
 
 const day = (t) => new Date(t).toLocaleDateString("en-IN", {day: "numeric"});
 const month = (t) => new Date(t).toLocaleDateString("en-IN", {month: "short"});
 const time = (t) => new Date(t).toLocaleTimeString("en-IN", {hour: "numeric", minute: "2-digit"});
-const itemsText = (items) =>
-  items.map((i) => `${i.qty > 1 ? `${i.qty} × ` : ""}${i.name}`).join(", ");
 
 // The dish this customer has paid for most often.
 const favourite = (orders) => {

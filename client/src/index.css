@@ -223,7 +223,27 @@ th { border-top: 0; font-size: 13px; color: var(--muted); }
 .eyebrow { font: 700 12px var(--display); letter-spacing: 0.12em; text-transform: uppercase;
   color: var(--plum); }
 .home-top { display: flex; flex-wrap: wrap; gap: 20px; align-items: stretch; }
-.home-top .card.dark { flex: 1 1 260px; justify-content: center; }
+.welcome { flex: 1 1 280px; display: flex; flex-direction: column; gap: 16px; padding: 20px;
+  background: #fff; border: 2px solid var(--ink); border-radius: 24px; box-shadow: 6px 6px 0 var(--marigold); }
+.welcome-head { display: flex; align-items: center; gap: 12px; }
+.welcome-head p { display: flex; flex-direction: column; line-height: 1.2; }
+.welcome-head small { color: var(--muted); font-size: 13px; }
+.welcome-head b { font: 800 24px var(--display); color: var(--plum); }
+.avatar { width: 52px; height: 52px; flex: none; display: grid; place-items: center; border-radius: 50%;
+  background: var(--marigold); border: 2px solid var(--ink); font: 800 22px var(--display); }
+.welcome-box { flex: 1; display: flex; flex-direction: column; justify-content: center; gap: 8px;
+  padding: 16px; border-radius: 18px; background: var(--plum-tint); color: var(--ink);
+  font-weight: 400; text-decoration: none; }
+.welcome-box small { display: flex; align-items: center; gap: 8px; color: var(--muted); font-size: 12px;
+  font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; }
+.welcome-box > span { font: 600 17px/1.3 var(--display); }
+.welcome-box .btn { align-self: flex-start; }
+.live-box { background: var(--plum-dark); color: #fff; }
+.live-box small { color: #E7DCEB; }
+.live-box b { display: flex; align-items: center; gap: 6px; color: var(--marigold); font-family: var(--display); }
+.welcome-foot { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between;
+  gap: 8px; font-size: 14px; color: var(--muted); }
+.welcome-foot b { color: var(--ink); }
 
 /* Today's special: the dish photo (or a drawn plate) behind white text */
 .special { --img: none; position: relative; flex: 3 1 420px; min-height: 360px; overflow: hidden;

@@ -115,7 +115,10 @@ legend { font-weight: 600; margin-bottom: 8px; }
 .btn-plum { background: var(--plum); color: #fff; }
 .btn-outline { background: #fff; color: var(--plum); border-color: var(--plum); }
 .block { width: 100%; min-height: 52px; }
-.chips { display: flex; gap: 8px; overflow-x: auto; padding-bottom: 4px; }
+.chips { display: flex; gap: 8px; overflow-x: auto; padding-bottom: 4px;
+  scrollbar-width: none; } /* still swipes; no grey scrollbar */
+.chips::-webkit-scrollbar, .tabs::-webkit-scrollbar, .admin-tabs::-webkit-scrollbar { display: none; }
+.tabs, .admin-tabs { scrollbar-width: none; }
 .chips button { flex: none; min-height: 44px; padding: 0 16px; border-radius: 999px;
   border: 2px solid var(--ink); background: #fff; font-weight: 600; }
 .chips button[aria-pressed="true"] { background: var(--marigold); }

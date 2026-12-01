@@ -10,13 +10,14 @@ const rng = (seed) => () => {
   return seed / 2147483647;
 };
 
-// Why we picked a dish, in a few words.
+// Why we picked a dish: [kind, words]; kind picks the tag colour.
 const reason = (d, times, best) =>
-  times > 1 ? `You've ordered it ${times} times` :
-  times === 1 ? "You've had it before" :
-  d.rating.count >= 3 && d.rating.avg >= 4.5 ? `Rated ${d.rating.avg}★` :
-  best ? "Best seller" :
-  d.serves > 1 ? `Serves ${d.serves}, good for sharing` : "Popular pick";
+  times > 1 ? ["mine", `You've ordered it ${times} times`] :
+  times === 1 ? ["mine", "You've had it before"] :
+  d.rating.count >= 3 && d.rating.avg >= 4.5 ?
+    ["rated", `Rated ${d.rating.avg}★`] :
+  best ? ["best", "Best seller"] :
+  d.serves > 1 ? ["share", `Serves ${d.serves}`] : ["pick", "Chef's pick"];
 
 // POST /feedme {budget, people, noCheese, seed}: a basket that fits the
 // budget, one main per person plus sides, built from the customer's own
@@ -58,12 +59,12 @@ const feedMe = async (req, res) => {
       .map(([id, m]) => {
         const d = {id, name: m.name, category: m.category,
           serves: m.serves || 1, price: finalPrice(m, settings),
-          rating: ratingOf(ratings[id])};
+          img: m.img || null, rating: ratingOf(ratings[id])};
         const r = d.rating;
         d.score = 3 * Math.min(times[id] || 0, 5) + (best.has(id) ? 2 : 0) +
           (r.count ? (r.avg - 3) * Math.min(r.count, 20) / 10 : 0) +
           Math.min(sectionLove[m.category] || 0, 6) * 0.3 + random() * 2.5;
-        d.why = reason(d, times[id] || 0, best.has(id));
+        [d.kind, d.why] = reason(d, times[id] || 0, best.has(id));
         return d;
       })
       .sort((x, y) => y.score - x.score);
@@ -76,7 +77,7 @@ const feedMe = async (req, res) => {
   let fed = 0;
   const add = (d) => {
     const p = picked.get(d.id) || {id: d.id, name: d.name, price: d.price,
-      why: d.why, qty: 0};
+      img: d.img, why: d.why, kind: d.kind, qty: 0};
     p.qty++;
     picked.set(d.id, p);
     left -= d.price;

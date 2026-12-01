@@ -2,7 +2,7 @@ import {Link, useNavigate} from "react-router-dom";
 import {api, hasAccount, loadMenu, money, useLoad} from "../api";
 import {useCart} from "../cart";
 import {prepText} from "../components/DishRow";
-import {Arrow, Clock, Plate, Plus} from "../components/icons";
+import {Arrow, Clock, Plate, Plus, Repeat} from "../components/icons";
 import Stepper from "../components/Stepper";
 import {PAID, STATUS, itemsText} from "../orderStatus";
 
@@ -45,7 +45,8 @@ const Station = ({children}) => (
 );
 
 // For returning customers: a live order to track, or their last meal to repeat.
-function Welcome({me, onAgain}) {
+function Welcome({me, onAgain, photos}) {
+  const img = (o) => o.items.map((i) => photos.get(i.id)).find(Boolean);
   const live = me.orders.find((o) => o.active);
   const last = me.orders.find((o) => !o.active && PAID.includes(o.status));
   const name = me.orders[0].name;
@@ -62,10 +63,19 @@ function Welcome({me, onAgain}) {
           <b>Track your order <Arrow /></b>
         </Link>
       ) : last && (
-        <div className="welcome-box">
-          <small>Last time you had</small>
-          <span>{itemsText(last.items)}</span>
-          <button className="btn btn-primary" onClick={() => onAgain(last.items)}>Order it again</button>
+        <div className="welcome-box last-box">
+          <span className="last-thumb">
+            {img(last) ? <img src={img(last)} alt="" /> : <Plate size={44} />}
+          </span>
+          <span className="last-text">
+            <small>Last time you had</small>
+            <span>{itemsText(last.items)}</span>
+            <small className="last-meta">{money(last.total)} · {new Date(last.createdAt)
+              .toLocaleDateString("en-IN", {day: "numeric", month: "short"})}</small>
+          </span>
+          <button className="btn btn-primary again-btn" onClick={() => onAgain(last.items)}>
+            <Repeat /> Order again
+          </button>
         </div>
       )}
       <div className="welcome-foot">
@@ -131,7 +141,8 @@ export default function Home() {
             </div>
           </section>
         )}
-        {me?.orders.length > 0 && <Welcome me={me} onAgain={orderAgain} />}
+        {me?.orders.length > 0 && <Welcome me={me} onAgain={orderAgain}
+          photos={new Map(items.map((i) => [i.id, i.img]))} />}
       </div>
 
       <div className="home-grid">

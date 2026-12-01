@@ -579,7 +579,7 @@ h2.co-title, .co-title h2 { display: flex; align-items: center; justify-content:
 .my-orders { display: flex; flex-direction: column; gap: 20px; max-width: 760px; }
 /* Spending summary: labels share one row, values share one baseline */
 .journey-card { margin: 0; display: grid; grid-auto-flow: column; grid-template-rows: auto auto;
-  grid-template-columns: 1fr; grid-auto-columns: auto; gap: 6px 32px; align-items: baseline;
+  grid-template-columns: 1fr; grid-auto-columns: auto; gap: 6px 32px; align-items: center;
   padding: 22px; border-radius: 22px; background: var(--plum-dark); color: #fff;
   box-shadow: 6px 6px 0 var(--marigold); }
 .journey-card > div { display: contents; }
@@ -592,7 +592,8 @@ h2.co-title, .co-title h2 { display: flex; align-items: center; justify-content:
   .journey-card { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px 16px; }
   .journey-card .total dt, .journey-card .total dd { grid-column: 1 / -1; }
   .journey-card div:not(.total) dt { grid-row: 3; margin-top: 14px; font-size: 10px; }
-  .journey-card div:not(.total) dd { grid-row: 4; font-size: 17px; overflow-wrap: anywhere; }
+  .journey-card div:not(.total) dd { grid-row: 4; align-self: start; font-size: 17px;
+    line-height: 1.25; overflow-wrap: anywhere; }
 }
 .live-dot { width: 10px; height: 10px; border-radius: 50%; background: #1E9E4A;
   box-shadow: 0 0 0 4px rgb(30 158 74 / 0.2); }

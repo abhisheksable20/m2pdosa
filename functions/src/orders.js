@@ -3,7 +3,7 @@ const {ServerValue} = require("firebase-admin/database");
 const {db, istDay} = require("./db");
 const {newSession, setCookie} = require("./session");
 const {newKey} = require("./recovery");
-const {catalog, activeOrders, clearQueue, finalPrice, waitMinutes} =
+const {catalog, activeOrders, clearQueue, finalPrice, waitMinutes, hungryFee} =
   require("./catalog");
 
 const PAID = ["preparing", "ready", "served"];
@@ -39,6 +39,20 @@ const create = async (req, res) => {
       prepMin: m.prepMin || 5});
   }
 
+  // I'm Hungry: charge today's price, and only if the customer saw it.
+  let fee = null;
+  if (b.hungry === true) {
+    fee = hungryFee(waitMinutes(await activeOrders(), settings), settings);
+    if (fee === null) {
+      return res.status(409).json({error: "The wait is short now, so I'm " +
+        "Hungry isn't needed. Please send your order again."});
+    }
+    if (b.hungryFee !== fee) {
+      return res.status(409).json({error: `I'm Hungry now costs ₹${fee}. ` +
+        "Please check and send your order again."});
+    }
+  }
+
   let uid = req.uid;
   if (uid && (await db.ref(`blocked/${uid}`).get()).exists()) {
     return res.status(403)
@@ -69,7 +83,9 @@ const create = async (req, res) => {
     notes: text(b.notes, 200) || null,
     pay: b.pay,
     items: lines,
-    total: lines.reduce((n, l) => n + l.qty * l.price, 0),
+    hungry: fee !== null || null,
+    hungryFee: fee,
+    total: lines.reduce((n, l) => n + l.qty * l.price, 0) + (fee || 0),
     status: "pending",
     active: true,
     createdAt: now,

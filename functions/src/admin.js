@@ -1,6 +1,7 @@
 const {ServerValue} = require("firebase-admin/database");
 const {admin, db, istDay} = require("./db");
-const {catalog, activeOrders, clearQueue, clearCatalog} = require("./catalog");
+const {catalog, activeOrders, clearQueue, clearCatalog, HUNGRY} =
+  require("./catalog");
 
 const inc = ServerValue.increment;
 const DAY_MS = 24 * 60 * 60 * 1000;
@@ -57,6 +58,10 @@ const recordSale = (o) => {
     [`${c}/lastAt`]: o.createdAt,
   };
   if (o.phone) paths[`${c}/phone`] = o.phone;
+  if (o.hungryFee) {
+    paths[`stats/${day}/hungry`] = inc(o.hungryFee);
+    paths[`stats/${day}/hungryOrders`] = inc(1);
+  }
   const qty = {};
   for (const i of o.items) qty[i.id] = (qty[i.id] || 0) + i.qty;
   for (const i of o.items) {
@@ -128,6 +133,13 @@ const updateSettings = async (req, res) => {
     }
     s.bestIds = ids;
   }
+  if ("hungry" in b) {
+    const h = b.hungry || {};
+    if (!int(h.after, 5, 120) || !int(h.base, 0, 500) || !int(h.step, 0, 200)) {
+      return bad(res);
+    }
+    s.hungry = {after: h.after, base: h.base, step: h.step};
+  }
   if ("sectionDiscounts" in b) {
     const d = b.sectionDiscounts;
     if (!d || typeof d !== "object" ||
@@ -144,7 +156,10 @@ const updateSettings = async (req, res) => {
 // GET /admin/menu: every dish with its raw fields, plus settings.
 const getMenu = async (req, res) => {
   clearCatalog();
-  res.json(await catalog());
+  const c = await catalog();
+  // Fill in I'm Hungry's default prices so the form shows what's in force.
+  res.json({...c, settings: {...c.settings,
+    hungry: {...HUNGRY, ...c.settings.hungry}}});
 };
 
 // A clean dish record from input, or null if any field is invalid.
@@ -240,7 +255,8 @@ const reports = async (req, res) => {
   if (!r) return bad(res, "Pick a date range of up to a year.");
   const snap = await db.ref("stats").orderByKey().startAt(r.from).endAt(r.to)
       .get();
-  const t = {revenue: 0, orders: 0, upi: 0, cash: 0};
+  const t = {revenue: 0, orders: 0, upi: 0, cash: 0, hungry: 0,
+    hungryOrders: 0};
   const dishes = {};
   snap.forEach((day) => {
     const v = day.val();

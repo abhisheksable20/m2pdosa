@@ -11,7 +11,8 @@ export default function HomeSetup() {
       setMenu(Object.entries(menu).filter(([, d]) => d.price != null)
         .sort(([, a], [, b]) => a.name.localeCompare(b.name)));
       setForm({promotedId: settings.promotedId || null,
-        bestIds: settings.bestIds || [], tawas: settings.tawas || 1});
+        bestIds: settings.bestIds || [], tawas: settings.tawas || 1,
+        hungry: settings.hungry});
     }, (e) => setMsg(e.message));
   }, []);
 
@@ -63,6 +64,30 @@ export default function HomeSetup() {
           <input type="number" min="1" max="20" value={form.tawas}
             onChange={(e) => update({tawas: +e.target.value})} />
         </label>
+      </section>
+
+      <section className="card stack-sm">
+        <h2>⚡ I'm Hungry</h2>
+        <p className="muted small">Customers can pay extra to jump ahead of orders that
+          aren't cooking yet. It's offered only when the wait is long, and costs more as
+          the wait grows.</p>
+        <div className="row top">
+          <label className="grow">Offer it when the wait is over (min)
+            <input type="number" min="5" max="120" value={form.hungry.after}
+              onChange={(e) => update({hungry: {...form.hungry, after: +e.target.value}})} />
+          </label>
+          <label className="grow">Starting price (₹)
+            <input type="number" min="0" max="500" value={form.hungry.base}
+              onChange={(e) => update({hungry: {...form.hungry, base: +e.target.value}})} />
+          </label>
+          <label className="grow">Extra for every 10 more minutes (₹)
+            <input type="number" min="0" max="200" value={form.hungry.step}
+              onChange={(e) => update({hungry: {...form.hungry, step: +e.target.value}})} />
+          </label>
+        </div>
+        <p className="small">Example: a {form.hungry.after + 15}-minute wait costs{" "}
+          <b>₹{form.hungry.base + form.hungry.step * Math.floor(14 / 10)}</b>, a{" "}
+          {form.hungry.after + 25}-minute wait <b>₹{form.hungry.base + form.hungry.step * 2}</b>.</p>
       </section>
 
       <div className="row">

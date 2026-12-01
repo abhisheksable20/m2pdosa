@@ -81,6 +81,7 @@ export default function Order() {
       <section className="card center stack-sm">
         <span className="muted">Your token</span>
         <span className="token">{order.token}</span>
+        {order.hungry && order.active && <span className="tag">⚡ Priority order</span>}
         <p><b>{message(order)}</b></p>
         <p className="muted small">This page updates on its own.</p>
       </section>
@@ -119,6 +120,10 @@ export default function Order() {
             <span>{l.qty} × {l.name}</span><span>{money(l.qty * l.price)}</span>
           </p>
         ))}
+        {order.hungry && (
+          <p className="row between"><span>⚡ I'm Hungry (priority)</span>
+            <span>{money(order.hungryFee)}</span></p>
+        )}
         <p className="row between total">
           <span>Total · {order.pay === "upi" ? "UPI" : "Cash"}</span>
           <span>{money(order.total)}</span>

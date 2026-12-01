@@ -28,7 +28,12 @@ const clearCatalog = () => {
   menuCache = null;
 };
 
-// Orders still in the kitchen's hands, oldest first.
+// Cooking order: food already on the tawa, then I'm Hungry orders, then the
+// rest; oldest first within each group.
+const STARTED = ["preparing", "ready"];
+const rank = (o) => STARTED.includes(o.status) ? 0 : o.hungry ? 1 : 2;
+
+// Orders still in the kitchen's hands, in cooking order.
 const activeOrders = async () => {
   if (queueCache && queueUntil > Date.now()) return queueCache;
   const snap = await db.ref("orders").orderByChild("active").equalTo(true)
@@ -37,7 +42,7 @@ const activeOrders = async () => {
   snap.forEach((s) => {
     list.push({id: s.key, ...s.val()});
   });
-  list.sort((a, b) => a.createdAt - b.createdAt);
+  list.sort((a, b) => rank(a) - rank(b) || a.createdAt - b.createdAt);
   queueCache = list;
   queueUntil = Date.now() + TTL;
   return list;
@@ -53,6 +58,15 @@ const cookMinutes = (orders) => orders.reduce((sum, o) =>
 // Minutes to cook these orders, with the kitchen's tawas working in parallel.
 const waitMinutes = (orders, settings) =>
   Math.ceil(cookMinutes(orders) / Math.max(1, settings.tawas || 1));
+
+// I'm Hungry: offered once the normal wait passes `after` minutes. It costs
+// `base` rupees, plus `step` more for every further 10 minutes of waiting.
+const HUNGRY = {after: 30, base: 20, step: 10};
+const hungryFee = (waitMin, settings) => {
+  const h = {...HUNGRY, ...settings.hungry};
+  if (waitMin <= h.after) return null;
+  return h.base + h.step * Math.floor((waitMin - h.after - 1) / 10);
+};
 
 // GET /menu (public)
 // ratings/{dishId} holds how many people gave 1..5 stars: {s1, ..., s5}.
@@ -92,16 +106,21 @@ const getKitchen = async (req, res) => {
   const [{settings}, orders] = await Promise.all([catalog(), activeOrders()]);
   const dishes = orders.reduce((n, o) =>
     n + o.items.reduce((m, i) => m + i.qty, 0), 0);
+  const waitMin = waitMinutes(orders, settings);
+  const fee = hungryFee(waitMin, settings);
   res.json({
     open: settings.acceptingOrders !== false,
     queue: orders.length,
     avgPrepMin: dishes ? Math.round(cookMinutes(orders) / dishes) : null,
-    waitMin: waitMinutes(orders, settings),
+    waitMin,
     tawas: Math.max(1, settings.tawas || 1),
+    // Wait for the orders a priority order still queues behind.
+    hungry: fee === null ? null : {fee, waitMin: waitMinutes(
+        orders.filter((o) => rank(o) < 2), settings)},
   });
 };
 
 module.exports = {
   catalog, clearCatalog, activeOrders, clearQueue, finalPrice, waitMinutes,
-  getMenu, getKitchen,
+  hungryFee, HUNGRY, getMenu, getKitchen,
 };

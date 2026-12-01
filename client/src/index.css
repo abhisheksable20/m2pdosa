@@ -435,3 +435,10 @@ th { border-top: 0; font-size: 13px; color: var(--muted); }
   .dish-row:hover { box-shadow: 4px 4px 0 var(--marigold); translate: -2px -2px; }
   .basket-bar { left: auto; right: 24px; bottom: 24px; width: 420px; margin: 0; }
 }
+
+/* I'm Hungry choice at checkout */
+.hungry { flex-direction: row; align-items: center; gap: 12px; padding: 14px;
+  border: 2px dashed var(--red); border-radius: 16px; background: #FFF4F2; cursor: pointer; }
+.hungry.on { border-style: solid; background: #FBE3E1; }
+.hungry input { min-height: 0; width: 22px; height: 22px; accent-color: var(--red); }
+.hungry small { display: block; font-weight: 400; color: var(--ink); }

@@ -85,6 +85,7 @@ export default function LiveOrders() {
                   <article key={o.id} className="card ticket">
                     <div className="row between">
                       <b className="tok">#{o.token}</b>
+                      {o.hungry && <span className="tag tag-red">⚡ I'm Hungry</span>}
                       <span className="tag">
                         {o.mode === "take" ? "Takeaway" : o.table ? `Table ${o.table}` : "Dine-in"}
                       </span>

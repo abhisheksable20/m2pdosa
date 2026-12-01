@@ -2,7 +2,7 @@ import {Link, useNavigate} from "react-router-dom";
 import {api, hasAccount, loadMenu, money, useLoad} from "../api";
 import {useCart} from "../cart";
 import {prepText} from "../components/DishRow";
-import {Arrow, Clock, Plate, Plus, Repeat} from "../components/icons";
+import {Arrow, Clock, Plate, Plus, Repeat, Sparkle} from "../components/icons";
 import Stepper from "../components/Stepper";
 import {PAID, STATUS, itemsText} from "../orderStatus";
 
@@ -144,6 +144,13 @@ export default function Home() {
         {me?.orders.length > 0 && <Welcome me={me} onAgain={orderAgain}
           photos={new Map(items.map((i) => [i.id, i.img]))} />}
       </div>
+
+      <Link to="/feed-me" className="feed-banner">
+        <span className="feed-icon"><Sparkle /></span>
+        <span className="grow"><b>Can't decide? Let us feed you</b>
+          <small>Tell us your budget and how many of you. We'll fill the basket.</small></span>
+        <Arrow />
+      </Link>
 
       <div className="home-grid">
         {best.length > 0 && (

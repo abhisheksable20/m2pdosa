@@ -11,6 +11,7 @@ const Checkout = lazy(() => import("./pages/Checkout"));
 const Order = lazy(() => import("./pages/Order"));
 const MyOrders = lazy(() => import("./pages/MyOrders"));
 const Recover = lazy(() => import("./pages/Recover"));
+const FeedMe = lazy(() => import("./pages/FeedMe"));
 const AdminApp = lazy(() => import("./admin/AdminApp"));
 
 const loading = <main className="wrap"><p>Loading…</p></main>;
@@ -27,6 +28,7 @@ function Shop() {
           <Route path="order/:id" element={<Order />} />
           <Route path="my-orders" element={<MyOrders />} />
           <Route path="recover" element={<Recover />} />
+          <Route path="feed-me" element={<FeedMe />} />
           <Route path="*" element={<Home />} />
         </Routes>
       </Suspense>

@@ -4,6 +4,7 @@ const logger = require("firebase-functions/logger");
 const {session} = require("./session");
 const {getMenu, getKitchen} = require("./catalog");
 const orders = require("./orders");
+const {feedMe} = require("./feedme");
 const recovery = require("./recovery");
 const adminApi = require("./admin");
 
@@ -28,6 +29,7 @@ api.post("/orders", limit(20, 60), session(false), orders.create);
 api.get("/orders/:id", session(true), orders.get);
 api.post("/orders/:id/rate", limit(60, 60), session(true), orders.rate);
 api.get("/me", session(true), orders.me);
+api.post("/feedme", limit(60, 15), session(false), feedMe);
 api.post("/recovery/create", limit(10, 60), session(true), recovery.create);
 api.post("/recovery/confirm", session(true), recovery.confirm);
 api.post("/recover", limit(5, 60), recovery.recover);

@@ -122,5 +122,5 @@ const getKitchen = async (req, res) => {
 
 module.exports = {
   catalog, clearCatalog, activeOrders, clearQueue, finalPrice, waitMinutes,
-  hungryFee, HUNGRY, getMenu, getKitchen,
+  hungryFee, HUNGRY, ratingOf, getMenu, getKitchen,
 };

@@ -1,0 +1,120 @@
+const {db} = require("./db");
+const {catalog, finalPrice, ratingOf} = require("./catalog");
+
+const SIDES = ["Frankie & Chinese Bhel"]; // shared sides, not one per person
+const PAID = ["preparing", "ready", "served"];
+
+// Small seeded random numbers, so "Suggest something different" reshuffles.
+const rng = (seed) => () => {
+  seed = (seed * 16807) % 2147483647;
+  return seed / 2147483647;
+};
+
+// Why we picked a dish, in a few words.
+const reason = (d, times, best) =>
+  times > 1 ? `You've ordered it ${times} times` :
+  times === 1 ? "You've had it before" :
+  d.rating.count >= 3 && d.rating.avg >= 4.5 ? `Rated ${d.rating.avg}★` :
+  best ? "Best seller" :
+  d.serves > 1 ? `Serves ${d.serves}, good for sharing` : "Popular pick";
+
+// POST /feedme {budget, people, noCheese, seed}: a basket that fits the
+// budget, one main per person plus sides, built from the customer's own
+// history when they have one and from best sellers and ratings otherwise.
+const feedMe = async (req, res) => {
+  const b = req.body || {};
+  const budget = Number.isInteger(b.budget) ? b.budget : 0;
+  const people = Number.isInteger(b.people) ? b.people : 0;
+  if (budget < 50 || budget > 20000 || people < 1 || people > 20) {
+    return res.status(400).json({error: "Pick a budget and how many people."});
+  }
+
+  const [{menu, settings, ratings}, history] = await Promise.all([
+    catalog(),
+    req.uid ? db.ref("orders").orderByChild("uid").equalTo(req.uid).get() :
+      null,
+  ]);
+
+  // How often this customer has paid for each dish and each section.
+  const times = {};
+  const sectionLove = {};
+  let pastOrders = 0;
+  history?.forEach((s) => {
+    const o = s.val();
+    if (!PAID.includes(o.status)) return;
+    pastOrders++;
+    for (const l of o.items) {
+      times[l.id] = (times[l.id] || 0) + l.qty;
+      const cat = menu[l.id]?.category;
+      if (cat) sectionLove[cat] = (sectionLove[cat] || 0) + l.qty;
+    }
+  });
+
+  const best = new Set(settings.bestIds || []);
+  const random = rng(((b.seed | 0) % 1000 + 1) * 7919);
+  const dishes = Object.entries(menu)
+      .filter(([, m]) => m.available !== false && m.price != null &&
+        !(b.noCheese && /cheese/i.test(m.name)))
+      .map(([id, m]) => {
+        const d = {id, name: m.name, category: m.category,
+          serves: m.serves || 1, price: finalPrice(m, settings),
+          rating: ratingOf(ratings[id])};
+        const r = d.rating;
+        d.score = 3 * Math.min(times[id] || 0, 5) + (best.has(id) ? 2 : 0) +
+          (r.count ? (r.avg - 3) * Math.min(r.count, 20) / 10 : 0) +
+          Math.min(sectionLove[m.category] || 0, 6) * 0.3 + random() * 2.5;
+        d.why = reason(d, times[id] || 0, best.has(id));
+        return d;
+      })
+      .sort((x, y) => y.score - x.score);
+
+  const mains = dishes.filter((d) => !SIDES.includes(d.category));
+  const sides = dishes.filter((d) => SIDES.includes(d.category));
+  const cheapest = Math.min(...mains.map((d) => d.price));
+  const picked = new Map();
+  let left = budget;
+  let fed = 0;
+  const add = (d) => {
+    const p = picked.get(d.id) || {id: d.id, name: d.name, price: d.price,
+      why: d.why, qty: 0};
+    p.qty++;
+    picked.set(d.id, p);
+    left -= d.price;
+  };
+
+  // One main per person, keeping enough back to feed everyone else.
+  while (fed < people) {
+    const room = (d) => d.serves <= people - fed;
+    const fits = (d) => room(d) &&
+      d.price <= left - cheapest * Math.max(0, people - fed - d.serves);
+    const qty = (x) => picked.get(x.id)?.qty || 0;
+    // A new dish first, then a second of one, then the cheapest that fits.
+    const d = mains.find((x) => fits(x) && !qty(x)) ||
+      mains.find((x) => fits(x) && qty(x) < 2) ||
+      mains.filter((x) => room(x) && x.price <= left)
+          .sort((x, y) => x.price - y.price)[0];
+    if (!d) break;
+    add(d);
+    fed += d.serves;
+  }
+  // Then up to one side for every two people, if money is left.
+  let extra = 0;
+  for (const d of sides) {
+    if (extra >= Math.ceil(people / 2)) break;
+    if (d.price <= left) {
+      add(d);
+      extra++;
+    }
+  }
+
+  const lines = [...picked.values()];
+  res.json({
+    lines,
+    total: budget - left,
+    left,
+    fed: Math.min(fed, people),
+    pastOrders,
+  });
+};
+
+module.exports = {feedMe};

@@ -4,7 +4,7 @@ import {api, hasAccount, loadMenu, money, useLoad} from "../api";
 import {cartLines, useCart} from "../cart";
 import DishRow from "../components/DishRow";
 import DishSheet from "../components/DishSheet";
-import {Arrow} from "../components/icons";
+import {Arrow, Sparkle} from "../components/icons";
 
 const BEST = "Best sellers";
 const sectionId = (name) => `s-${name.toLowerCase().replace(/[^a-z0-9]+/g, "-")}`;
@@ -67,6 +67,7 @@ export default function Menu() {
       <input type="search" className="search" placeholder="Search dosa, frankie, uttapam…"
         aria-label="Search the menu" value={query} onChange={(e) => setQuery(e.target.value)} />
 
+      <Link to="/feed-me" className="feed-link"><Sparkle size={18} /> Can't decide? Feed me</Link>
       {!q && (
         <nav className="chips menu-chips" aria-label="Sections" ref={chips}>
           {sections.map(([name, list]) => (

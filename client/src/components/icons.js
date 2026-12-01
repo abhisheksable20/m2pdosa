@@ -1,0 +1,22 @@
+// Small stroke icons that take the surrounding text colour.
+const Svg = ({size = 16, width = 2, children}) => (
+  <svg viewBox="0 0 24 24" width={size} height={size} fill="none" stroke="currentColor"
+    strokeWidth={width} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+    {children}
+  </svg>
+);
+
+export const Clock = (p) => (
+  <Svg {...p}><circle cx="12" cy="13" r="8" /><path d="M12 9v4l2 2M10 2h4" /></Svg>
+);
+export const Arrow = (p) => <Svg width={2.5} {...p}><path d="M5 12h14M13 6l6 6-6 6" /></Svg>;
+export const Plus = (p) => <Svg size={20} width={2.5} {...p}><path d="M12 5v14M5 12h14" /></Svg>;
+
+// Drawn plate with a dosa: stands in until a dish has a photo.
+export const Plate = ({size = 62}) => (
+  <svg viewBox="0 0 120 90" width={size} height={size * 0.75} aria-hidden="true">
+    <ellipse cx="60" cy="58" rx="54" ry="26" fill="#fff" stroke="#E6DCEA" strokeWidth="2" />
+    <path d="M14 52 104 38q8 7 0 16L18 63q-9-4-4-11z" fill="#E9A23B" stroke="#B8721A"
+      strokeWidth="2" />
+  </svg>
+);

@@ -1,5 +1,5 @@
 import {useMemo, useState} from "react";
-import {Link} from "react-router-dom";
+import {Link, useSearchParams} from "react-router-dom";
 import {loadMenu, money, useLoad} from "../api";
 import {cartLines, useCart} from "../cart";
 import DishCard from "../components/DishCard";
@@ -9,7 +9,8 @@ const BEST = "Best sellers";
 export default function Menu() {
   const {data, error} = useLoad(loadMenu);
   const {cart, change} = useCart();
-  const [cat, setCat] = useState(BEST);
+  const [params] = useSearchParams();
+  const [cat, setCat] = useState(params.get("cat") || BEST);
   const [query, setQuery] = useState("");
 
   const items = useMemo(() => data?.items || [], [data]);

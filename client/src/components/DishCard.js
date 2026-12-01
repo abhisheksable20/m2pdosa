@@ -1,5 +1,6 @@
 import {money} from "../api";
 import {useCart} from "../cart";
+import {Clock} from "./icons";
 
 export default function DishCard({item, best}) {
   const {cart, change} = useCart();
@@ -13,8 +14,8 @@ export default function DishCard({item, best}) {
         <h3>{item.name}</h3>
         {best && <span className="tag">Best seller</span>}
       </div>
-      <p className="muted small">
-        ⏱ {item.prepMin} min{item.serves > 1 && ` · serves ${item.serves}`}
+      <p className="muted small prep">
+        <Clock size={14} />{item.prepMin} min{item.serves > 1 && ` · serves ${item.serves}`}
       </p>
       <div className="dish-foot">
         <span className="price">

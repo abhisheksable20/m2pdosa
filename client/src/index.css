@@ -132,15 +132,6 @@ legend { font-weight: 600; margin-bottom: 8px; }
 .card.dark, .stat.dark { background: var(--plum-dark); color: #fff;
   display: flex; flex-direction: column; gap: 4px; }
 .card.dark a { color: var(--marigold); }
-.promo { display: flex; flex-direction: column; gap: 10px; align-items: flex-start; }
-.promo-foot { align-self: stretch; display: flex; flex-wrap: wrap; gap: 12px;
-  align-items: center; justify-content: space-between; margin-top: 16px; }
-/* Dish photo behind the text, darkened at the bottom so the text stays readable. */
-.promo.has-img { min-height: 260px; color: #fff; background:
-  linear-gradient(to top, rgb(36 26 40 / 0.9), rgb(36 26 40 / 0.15) 70%) ,
-  var(--img) center / cover; }
-.promo.has-img h2 { color: #fff; margin-top: auto; }
-.promo h2 { font-size: clamp(32px, 6vw, 56px); color: var(--plum); }
 .hero-title { font-size: clamp(24px, 5vw, 44px); }
 .title-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
 .tag { flex: none; font-size: 11px; font-weight: 700; padding: 3px 8px; border-radius: 999px;
@@ -246,3 +237,93 @@ th { border-top: 0; font-size: 13px; color: var(--muted); }
   gap: 10px; align-items: center; font-size: 14px; }
 .bar { height: 14px; }
 .bar i { display: block; height: 100%; background: var(--plum); border-radius: 0 4px 4px 0; }
+
+/* Home */
+.home { display: flex; flex-direction: column; gap: 36px; }
+.home h2 { font-size: clamp(22px, 4vw, 30px); }
+.prep { display: flex; align-items: center; gap: 4px; }
+.eyebrow { font: 700 12px var(--display); letter-spacing: 0.12em; text-transform: uppercase;
+  color: var(--plum); }
+.home-top { display: flex; flex-wrap: wrap; gap: 20px; align-items: stretch; }
+.home-top .card.dark { flex: 1 1 260px; justify-content: center; }
+
+/* Today's special: the dish photo (or a drawn plate) behind white text */
+.special { --img: none; position: relative; flex: 3 1 420px; min-height: 360px; overflow: hidden;
+  display: flex; align-items: flex-end; border: 2px solid var(--ink); border-radius: 24px;
+  box-shadow: 6px 6px 0 var(--plum); color: #fff; background:
+    linear-gradient(to top, rgb(36 26 40 / 0.92), rgb(36 26 40 / 0.1) 65%),
+    var(--img) center / cover,
+    radial-gradient(circle at 70% 30%, #8A4FA0, var(--plum-dark) 70%); }
+.special-art { position: absolute; top: 24px; right: 16px; }
+.special-body { position: relative; width: 100%; padding: 20px; display: flex;
+  flex-direction: column; gap: 10px; align-items: flex-start; }
+.special h2 { font-size: clamp(30px, 6vw, 48px); font-weight: 800; line-height: 1.05; }
+.special .tag { font-size: 11px; letter-spacing: 0.08em; text-transform: uppercase; color: var(--ink); }
+.special .prep { font-size: 14px; color: #F1E6F4; }
+.special-foot { align-self: stretch; display: flex; flex-wrap: wrap; gap: 12px;
+  align-items: center; justify-content: space-between; margin-top: 6px; }
+.special-price { font: 800 34px var(--display); color: var(--marigold); }
+
+/* Best sellers as stops on a railway line, with a train running down it */
+.home-grid, .home-side { display: flex; flex-direction: column; gap: 36px; }
+@media (min-width: 1024px) {
+  .home-grid { display: grid; grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
+    align-items: start; }
+  .home-side { position: sticky; top: 24px; }
+}
+.route-section { display: flex; flex-direction: column; gap: 6px; }
+.route { position: relative; margin-top: 14px; display: flex; flex-direction: column; gap: 12px; }
+.track { position: absolute; left: 6px; width: 29px; top: 16px; bottom: 16px;
+  background: linear-gradient(var(--plum), var(--plum)) 6px 0 / 3px 100% no-repeat,
+    linear-gradient(var(--plum), var(--plum)) 20px 0 / 3px 100% no-repeat,
+    repeating-linear-gradient(#9C7A5B 0 4px, transparent 4px 13px); }
+.train { position: absolute; left: 4px; top: 0; z-index: 2; animation: run 10s linear infinite; }
+@keyframes run { 0% { top: -24px; opacity: 0; } 6%, 92% { opacity: 1; }
+  100% { top: calc(100% - 56px); opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .train { animation: none; top: 38%; } }
+.station { position: relative; display: flex; align-items: center; gap: 12px;
+  font: 700 13px var(--display); letter-spacing: 0.12em; text-transform: uppercase;
+  color: var(--plum); }
+.station-dot { flex: none; width: 18px; height: 18px; margin: 0 11px 0 12px; border-radius: 50%;
+  background: var(--marigold); border: 3px solid var(--plum); }
+.stops { position: relative; list-style: none; margin: 0; padding: 0; display: flex;
+  flex-direction: column; gap: 14px; }
+.stop { display: flex; align-items: center; gap: 12px; }
+.stop-no { flex: none; width: 41px; height: 41px; display: grid; place-items: center;
+  border-radius: 50%; border: 3px solid var(--cream); background: var(--plum); color: #fff;
+  font: 700 14px var(--display); }
+.stop-card { flex: 1; min-width: 0; display: flex; align-items: center; gap: 12px; padding: 10px;
+  background: #fff; border: 2px solid var(--ink); border-radius: 18px;
+  box-shadow: 4px 4px 0 var(--marigold); }
+.stop-photo { flex: none; width: 76px; height: 76px; border-radius: 14px; object-fit: cover;
+  display: grid; place-items: center; background: var(--marigold-tint); }
+.stop-text { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.stop-text h3 { font: 600 15px/1.25 var(--display); }
+.stop-text .prep { font-size: 12px; color: var(--muted); }
+.stop-text .price { font-size: 18px; }
+.add-round { flex: none; width: 44px; height: 44px; display: grid; place-items: center;
+  border: 0; border-radius: 50%; background: var(--plum); color: #fff; }
+
+/* Section tiles */
+.cravings { display: grid; gap: 12px; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); }
+.cravings a { min-height: 120px; padding: 16px; display: flex; flex-direction: column;
+  justify-content: space-between; border: 2px solid var(--ink); border-radius: 20px;
+  text-decoration: none; font: 600 15px var(--display); color: var(--ink); background: #fff; }
+.cravings b { font: 800 34px/1 var(--display); color: var(--plum); }
+.cravings a:nth-child(4n+1) { background: var(--marigold); }
+.cravings a:nth-child(4n+1) b { color: var(--ink); }
+.cravings a:nth-child(4n+2), .cravings a:nth-child(4n) { color: #fff; }
+.cravings a:nth-child(4n+2) { background: var(--plum); }
+.cravings a:nth-child(4n) { background: var(--plum-dark); }
+.cravings a:nth-child(4n+2) b, .cravings a:nth-child(4n) b { color: var(--marigold); }
+
+/* How it works */
+.how { background: var(--plum-dark); color: #fff; border-radius: 24px; padding: 22px;
+  display: flex; flex-direction: column; gap: 16px; }
+.how ol { list-style: none; margin: 0; padding: 0; display: grid; gap: 14px;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); }
+.how li { display: flex; gap: 12px; align-items: flex-start; }
+.how li span { flex: none; width: 32px; height: 32px; display: grid; place-items: center;
+  border-radius: 50%; background: var(--marigold); color: var(--ink); font: 700 14px var(--display); }
+.how p { font-size: 14px; color: #E7DCEB; }
+.how b { font-size: 16px; color: #fff; }

@@ -320,7 +320,7 @@ th { border-top: 0; font-size: 13px; color: var(--muted); }
 .how b { font-size: 16px; color: #fff; }
 
 /* Menu */
-.menu-page { display: flex; flex-direction: column; gap: 14px; max-width: 760px; }
+.menu-page { display: flex; flex-direction: column; gap: 14px; }
 .menu-head { display: flex; align-items: baseline; justify-content: space-between; }
 .row-tight { display: flex; align-items: center; gap: 6px; }
 .veg { width: 16px; height: 16px; border: 2px solid #1E7A3E; border-radius: 3px;
@@ -338,7 +338,11 @@ th { border-top: 0; font-size: 13px; color: var(--muted); }
 .section-head { display: flex; align-items: center; gap: 10px; padding: 18px 0 4px; }
 .section-head h2 { font-size: 20px; font-weight: 800; }
 .section-head::after { content: ""; flex: 1; border-top: 3px dashed var(--line); }
-.dish-row { display: flex; gap: 14px; padding: 16px 0; border-bottom: 1px dashed var(--line); }
+.dish-row { position: relative; display: flex; gap: 14px; padding: 16px 0;
+  border-bottom: 1px dashed var(--line); }
+/* The name's button covers the whole row, so tapping anywhere opens the dish. */
+.dish-name::after { content: ""; position: absolute; inset: 0; z-index: 1; }
+.dish-add { z-index: 2; }
 .dish-info { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 6px;
   align-items: flex-start; }
 .dish-info .tag { font-size: 10px; letter-spacing: 0.08em; text-transform: uppercase; }
@@ -419,3 +423,15 @@ th { border-top: 0; font-size: 13px; color: var(--muted); }
 .rate-stars button { width: 44px; height: 44px; display: grid; place-items: center;
   border: 0; background: none; color: var(--line); }
 .rate-stars button.on { color: #D98E00; }
+
+/* Desktop menu: two columns of dish cards */
+@media (min-width: 900px) {
+  .menu-head h1 { font-size: 40px; }
+  .menu-page .search { max-width: 560px; }
+  .menu-section { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+  .menu-section > .section-head, .menu-section > p { grid-column: 1 / -1; }
+  .dish-row { padding: 16px; border: 2px solid var(--ink); border-radius: 20px;
+    background: #fff; transition: box-shadow 0.15s, translate 0.15s; }
+  .dish-row:hover { box-shadow: 4px 4px 0 var(--marigold); translate: -2px -2px; }
+  .basket-bar { left: auto; right: 24px; bottom: 24px; width: 420px; margin: 0; }
+}

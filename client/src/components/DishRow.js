@@ -22,7 +22,7 @@ export default function DishRow({item, best, onOpen}) {
     <article className="dish-row">
       <div className="dish-info">
         {best && <span className="tag">Best seller</span>}
-        <h3><button className="dish-name" onClick={onOpen}>{item.name}</button></h3>
+        <h3><button className="dish-name" onClick={onOpen} aria-haspopup="dialog">{item.name}</button></h3>
         {rating?.count > 0 && (
           <span className="muted small row-tight">
             <RatingChip rating={rating} />{rating.count} rating{rating.count > 1 ? "s" : ""}
@@ -35,9 +35,9 @@ export default function DishRow({item, best, onOpen}) {
         </span>
       </div>
       <div className="dish-pic">
-        <button className="dish-photo" onClick={onOpen} aria-label={`More about ${item.name}`}>
+        <span className="dish-photo">
           {item.img ? <img src={item.img} alt="" loading="lazy" /> : <Plate size={86} />}
-        </button>
+        </span>
         {!item.available ? (
           item.price != null && <span className="dish-add sold">Sold out</span>
         ) : qty ? (

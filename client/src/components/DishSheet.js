@@ -11,10 +11,10 @@ export default function DishSheet({item, best, myStars, onClose}) {
   const {change} = useCart();
   const [qty, setQty] = useState(1);
 
+  // No close() on cleanup: it fires onClose, and React's dev mode runs this
+  // effect twice, which shut the sheet at once. Unmounting removes it anyway.
   useEffect(() => {
-    const d = ref.current;
-    d.showModal();
-    return () => d.close();
+    if (!ref.current.open) ref.current.showModal();
   }, []);
 
   const add = () => {

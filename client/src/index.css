@@ -12,7 +12,10 @@
   --display: "Poppins", system-ui, sans-serif;  /* primary font */
 }
 
-* { box-sizing: border-box; }
+* { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+/* Tappable things: no text selection on quick taps, no double-tap zoom delay. */
+button, a, summary, .seg, .pick, .switch-row, .pay-option, .cust, .dish-row {
+  -webkit-user-select: none; user-select: none; touch-action: manipulation; }
 body {
   margin: 0;
   background: var(--cream);

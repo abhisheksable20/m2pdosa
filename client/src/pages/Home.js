@@ -114,7 +114,7 @@ export default function Home() {
   return (
     <main className="wrap home">
       <div className="title-row">
-        <h1 className="hero-title">kuch naya hojaye?</h1>
+        <h1 className="hero-title">Kuch Naya Hojaye?</h1>
         {kitchen && (
           <span className={`live ${kitchen.open ? "" : "closed"}`} role="status">
             {kitchen.open ? "Live" : "Closed"}

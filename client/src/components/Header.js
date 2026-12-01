@@ -29,7 +29,8 @@ export default function Header() {
         </nav>
         {/* In the navbar on desktop; floats bottom-right on phones. */}
         {pathname !== "/checkout" && (
-          <Link to={count ? "/checkout" : "/menu"} className="cart-btn"
+          <Link to={count ? "/checkout" : "/menu"}
+            className={`cart-btn ${pathname === "/menu" && count ? "has-bar" : ""}`}
             aria-label={`Cart, ${count} item${count === 1 ? "" : "s"}`}>
             <Basket />
             {count > 0 && <span className="badge">{count}</span>}

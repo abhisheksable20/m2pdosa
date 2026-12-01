@@ -187,7 +187,7 @@ const deleteDish = async (req, res) => {
   const id = req.params.id;
   if (!ID.test(id)) return notFound(res);
   const {settings} = await catalog();
-  const paths = {[`menu/${id}`]: null};
+  const paths = {[`menu/${id}`]: null, [`ratings/${id}`]: null};
   if (settings.promotedId === id) paths["settings/promotedId"] = null;
   if ((settings.bestIds || []).includes(id)) {
     paths["settings/bestIds"] = settings.bestIds.filter((x) => x !== id);

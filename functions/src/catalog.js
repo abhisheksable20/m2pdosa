@@ -12,13 +12,14 @@ const finalPrice = (item, settings) => {
   return Math.round(item.price * (100 - d) / 100);
 };
 
-// Menu and settings, cached for a few seconds per instance.
+// Menu, settings and dish ratings, cached for a few seconds per instance.
 const catalog = async () => {
   if (menuCache && menuUntil > Date.now()) return menuCache;
-  const [menu, settings] = await Promise.all([
-    db.ref("menu").get(), db.ref("settings").get(),
+  const [menu, settings, ratings] = await Promise.all([
+    db.ref("menu").get(), db.ref("settings").get(), db.ref("ratings").get(),
   ]);
-  menuCache = {menu: menu.val() || {}, settings: settings.val() || {}};
+  menuCache = {menu: menu.val() || {}, settings: settings.val() || {},
+    ratings: ratings.val() || {}};
   menuUntil = Date.now() + TTL;
   return menuCache;
 };
@@ -54,8 +55,17 @@ const waitMinutes = (orders, settings) =>
   Math.ceil(cookMinutes(orders) / Math.max(1, settings.tawas || 1));
 
 // GET /menu (public)
+// ratings/{dishId} holds how many people gave 1..5 stars: {s1, ..., s5}.
+const ratingOf = (r = {}) => {
+  const dist = [1, 2, 3, 4, 5].map((n) => Math.max(0, r[`s${n}`] || 0));
+  const count = dist.reduce((a, b) => a + b, 0);
+  const avg = count &&
+    Math.round(dist.reduce((a, b, i) => a + b * (i + 1), 0) / count * 10) / 10;
+  return {avg, count, dist};
+};
+
 const getMenu = async (req, res) => {
-  const {menu, settings} = await catalog();
+  const {menu, settings, ratings} = await catalog();
   const items = Object.entries(menu).map(([id, m]) => ({
     id,
     name: m.name,
@@ -67,6 +77,7 @@ const getMenu = async (req, res) => {
     img: m.img || null,
     available: m.available !== false && m.price != null,
     sort: m.sort ?? 0,
+    rating: ratingOf(ratings[id]),
   })).sort((a, b) => a.sort - b.sort);
   res.set("Cache-Control", "public, max-age=30");
   res.json({

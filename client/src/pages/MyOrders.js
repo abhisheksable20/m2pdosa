@@ -87,7 +87,9 @@ export default function MyOrders() {
           <Link key={o.id} to={`/order/${o.id}`} className="card order-row">
             <span className="grow">
               <small className="muted">{when(o.createdAt)} · Token #{o.token}
-                · {LABEL[o.status]}</small><br />
+                · {LABEL[o.status]}</small>
+              {o.status === "served" && o.items.some((i) => !o.rated?.[i.id]) &&
+                <span className="tag">Rate it ★</span>}<br />
               {o.items.map((i) => `${i.qty > 1 ? `${i.qty} × ` : ""}${i.name}`)
                 .join(", ")}
             </span>

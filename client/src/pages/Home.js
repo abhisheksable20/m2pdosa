@@ -1,15 +1,15 @@
 import {Link, useNavigate} from "react-router-dom";
 import {api, hasAccount, loadMenu, money, useLoad} from "../api";
 import {useCart} from "../cart";
+import {prepText} from "../components/DishRow";
 import {Arrow, Clock, Plate, Plus} from "../components/icons";
+import Stepper from "../components/Stepper";
 
 const STEPS = [
   ["Pick your dosas", "Add to the basket and send your order."],
   ["Kitchen says yes", "We accept it, then you pay by UPI or cash."],
   ["Hot off the tawa", "Watch your token move up until it's ready."],
 ];
-
-const prepText = (i) => `${i.prepMin} min${i.serves > 1 ? ` · serves ${i.serves}` : ""}`;
 
 // One best seller, drawn as a numbered stop on the Mumbai → Pune line.
 function Stop({item, n}) {
@@ -29,13 +29,7 @@ function Stop({item, n}) {
         </div>
         {!item.available ? <span className="muted small">Sold out</span>
           : qty ? (
-            <span className="stepper">
-              <button aria-label={`Remove one ${item.name}`}
-                onClick={() => change(item.id, -1)}>−</button>
-              <b>{qty}</b>
-              <button aria-label={`Add one ${item.name}`}
-                onClick={() => change(item.id, 1)}>+</button>
-            </span>
+            <Stepper name={item.name} qty={qty} onChange={(by) => change(item.id, by)} />
           ) : (
             <button className="add-round" aria-label={`Add ${item.name}`}
               onClick={() => change(item.id, 1)}><Plus /></button>

@@ -1,4 +1,5 @@
 const crypto = require("crypto");
+const {ServerValue} = require("firebase-admin/database");
 const {db, istDay} = require("./db");
 const {newSession, setCookie} = require("./session");
 const {newKey} = require("./recovery");
@@ -100,9 +101,10 @@ const get = async (req, res) => {
 
 // GET /me (signed in): order history, total spent and recovery key status.
 const me = async (req, res) => {
-  const [snap, rec] = await Promise.all([
+  const [snap, rec, rated] = await Promise.all([
     db.ref("orders").orderByChild("uid").equalTo(req.uid).get(),
     db.ref(`users/${req.uid}/recovery`).get(),
+    db.ref(`users/${req.uid}/ratings`).get(),
   ]);
   const orders = [];
   snap.forEach((s) => {
@@ -117,7 +119,35 @@ const me = async (req, res) => {
     spent: paid.reduce((n, o) => n + o.total, 0),
     paidCount: paid.length,
     recovery: {exists: !!r, confirmed: !!(r && r.confirmedAt)},
+    ratings: rated.val() || {},
   });
 };
 
-module.exports = {create, get, me};
+// POST /orders/:id/rate {dish, stars}: rate a dish from your served order.
+// One rating per person per dish; rating it again replaces the old one.
+const rate = async (req, res) => {
+  const {dish, stars} = req.body || {};
+  const id = req.params.id;
+  const o = ORDER_ID.test(id) && (await db.ref(`orders/${id}`).get()).val();
+  if (!o || o.uid !== req.uid) {
+    return res.status(404).json({error: "Order not found"});
+  }
+  if (o.status !== "served" || !o.items.some((l) => l.id === dish) ||
+      !Number.isInteger(stars) || stars < 1 || stars > 5) {
+    return bad(res, "You can rate dishes once your order is served.");
+  }
+  let prev = null;
+  await db.ref(`users/${req.uid}/ratings/${dish}`).transaction((p) => {
+    prev = p;
+    return stars;
+  });
+  const paths = {[`orders/${id}/rated/${dish}`]: stars};
+  if (prev !== stars) {
+    paths[`ratings/${dish}/s${stars}`] = ServerValue.increment(1);
+    if (prev) paths[`ratings/${dish}/s${prev}`] = ServerValue.increment(-1);
+  }
+  await db.ref().update(paths);
+  res.json({ok: true});
+};
+
+module.exports = {create, get, me, rate};

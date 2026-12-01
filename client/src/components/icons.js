@@ -20,3 +20,10 @@ export const Plate = ({size = 62}) => (
       strokeWidth="2" />
   </svg>
 );
+
+export const Star = ({size = 12}) => (
+  <svg viewBox="0 0 24 24" width={size} height={size} fill="currentColor" aria-hidden="true">
+    <path d="m12 3 2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1-4.4-4.3 6.1-.9z" />
+  </svg>
+);
+export const Close = (p) => <Svg size={18} width={2.5} {...p}><path d="M6 6l12 12M18 6 6 18" /></Svg>;

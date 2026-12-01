@@ -26,6 +26,7 @@ api.get("/menu", getMenu);
 api.get("/kitchen", getKitchen);
 api.post("/orders", limit(20, 60), session(false), orders.create);
 api.get("/orders/:id", session(true), orders.get);
+api.post("/orders/:id/rate", limit(60, 60), session(true), orders.rate);
 api.get("/me", session(true), orders.me);
 api.post("/recovery/create", limit(10, 60), session(true), recovery.create);
 api.post("/recovery/confirm", session(true), recovery.confirm);

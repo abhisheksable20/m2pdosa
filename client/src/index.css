@@ -670,7 +670,8 @@ h2.co-title, .co-title h2 { display: flex; align-items: center; justify-content:
 .feed-row .row-tight svg { color: var(--plum); }
 .stepper.big { background: var(--plum); }
 .stepper.big b { min-width: 28px; font: 800 18px var(--display); }
-.switch-row { flex-direction: row; cursor: pointer; padding-bottom: 0; }
+.switch-row { flex-direction: row; align-items: center; justify-content: space-between; gap: 12px;
+  cursor: pointer; padding-bottom: 0; }
 .switch-row > span { display: flex; flex-direction: column; }
 .switch { appearance: none; flex: none; width: 52px; min-height: 0; height: 30px; padding: 0;
   border: 2px solid var(--ink); border-radius: 999px; background: var(--line); position: relative;

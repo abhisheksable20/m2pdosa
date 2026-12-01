@@ -2,6 +2,7 @@ import {useState} from "react";
 import {useSearchParams} from "react-router-dom";
 import {money, useLoad} from "../api";
 import {adminApi, itemsText, when} from "./firebase";
+import PageHead from "./ui";
 
 function Customer({c, onBlock}) {
   const {data, error} = useLoad(() => adminApi(`/customers/${c.uid}`), [c.uid]);
@@ -57,7 +58,8 @@ export default function Customers() {
 
   return (
     <>
-      <h1>Customers</h1>
+      <PageHead title="Customers"
+        sub={data ? `${all.length} people have ordered` : "Everyone who has ordered"} />
       {error && <p className="error">{error.message}</p>}
       <div className="split">
         <section className="stack-sm cart" aria-label="Customer list">
@@ -66,6 +68,7 @@ export default function Customers() {
           {list.map((c) => (
             <button key={c.uid} className="card cust" aria-pressed={c === picked}
               onClick={() => setParams({uid: c.uid})}>
+              <span className="avatar" aria-hidden="true">{c.name[0].toUpperCase()}</span>
               <span className="grow">
                 <b>{c.name}</b>{c.blocked && <span className="tag tag-red"> Blocked</span>}<br />
                 <small>{c.orders} order{c.orders === 1 ? "" : "s"}</small>

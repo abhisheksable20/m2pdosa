@@ -1,5 +1,6 @@
 import {useEffect, useState} from "react";
 import {adminApi} from "./firebase";
+import PageHead from "./ui";
 
 export default function HomeSetup() {
   const [menu, setMenu] = useState(null);
@@ -27,7 +28,9 @@ export default function HomeSetup() {
 
   return (
     <>
-      <h1>Home page</h1>
+      <PageHead title="Home page" sub="What customers see first, and how the kitchen runs.">
+        <button className="btn btn-primary" onClick={save}>Publish changes</button>
+      </PageHead>
       <section className="card stack-sm">
         <h2>Promoted dish</h2>
         <select value={form.promotedId || ""}

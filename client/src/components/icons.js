@@ -42,3 +42,14 @@ export const People = (p) => (
   <Svg size={20} {...p}><circle cx="9" cy="8" r="3.5" /><path d="M2.5 20a6.5 6.5 0 0 1 13 0" />
     <path d="M16 4.5a3.5 3.5 0 0 1 0 7M18 14a6.5 6.5 0 0 1 3.5 6" /></Svg>
 );
+export const Icon = ({d, ...p}) => <Svg size={20} {...p}><path d={d} /></Svg>;
+// Paths for the admin navigation.
+export const NAV_ICONS = {
+  orders: "M4 5h16v14H4zM4 10h16M9 5v14",
+  menu: "M5 4h11a3 3 0 0 1 3 3v13H8a3 3 0 0 1-3-3zM5 17a3 3 0 0 1 3-3h11M9 8h6",
+  home: "M3 11 12 4l9 7M5 10v10h14V10M10 20v-6h4v6",
+  payments: "M3 6h18v12H3zM3 10h18M7 15h3",
+  customers: "M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM2 21a7 7 0 0 1 14 0M16 3.5a4 4 0 0 1 0 7.5M22 21a7 7 0 0 0-4-6.3",
+  reports: "M4 20V10M10 20V4M16 20v-7M22 20H2",
+  out: "M15 4h4v16h-4M10 8l-4 4 4 4M6 12h10",
+};

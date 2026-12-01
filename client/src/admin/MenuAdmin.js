@@ -1,6 +1,7 @@
 import {useCallback, useEffect, useMemo, useState} from "react";
 import {money} from "../api";
 import {adminApi} from "./firebase";
+import PageHead from "./ui";
 
 const NUMBERS = ["price", "discount", "prepMin", "serves"];
 const BLANK = {name: "", category: "", price: null, discount: 0, prepMin: 5,
@@ -55,24 +56,23 @@ function DishForm({id, dish, sectionOff, onSaved}) {
         value={f.prepMin ?? ""} onChange={set("prepMin")} /></label>
       <label>Serves<input type="number" min="1" max="10" required
         value={f.serves ?? ""} onChange={set("serves")} /></label>
-      <label className="wide">Photo URL <span className="muted">(optional)</span>
+      <label className="wide"><span>Photo URL <span className="muted">(optional)</span></span>
         <input placeholder="/dishes/masala-dosa.jpg" value={f.img || ""}
           onChange={set("img")} /></label>
-      <label className="check">
-        <input type="checkbox" checked={f.available} onChange={set("available")} />
-        On the menu
-      </label>
-      <span className="small">
-        Customer pays <b>{f.price ? money(Math.round(f.price * (100 - off) / 100)) : "—"}</b>
-        {off > 0 && ` (${off}% off)`}
-      </span>
-      <div className="row">
-        <button className="btn btn-primary" disabled={id && !changed}>
-          {id ? "Save" : "Add dish"}
-        </button>
-        {id && <button type="button" className="btn btn-outline"
-          onClick={remove}>Remove</button>}
+      <div className="dish-foot-row">
+        <label className="check">
+          <input type="checkbox" checked={f.available} onChange={set("available")} />
+          On the menu
+        </label>
+        <span className="small grow">
+          Customer pays <b>{f.price ? money(Math.round(f.price * (100 - off) / 100)) : "—"}</b>
+          {off > 0 && ` (${off}% off)`}
+        </span>
         {msg && <span className="small">{msg}</span>}
+        {id && <button type="button" className="btn btn-ghost" onClick={remove}>Remove</button>}
+        <button className="btn btn-primary" disabled={id && !changed}>
+          {id ? "Save changes" : "Add dish"}
+        </button>
       </div>
     </form>
   );
@@ -110,7 +110,8 @@ export default function MenuAdmin() {
 
   return (
     <>
-      <h1>Menu &amp; prices</h1>
+      <PageHead title="Menu & prices"
+        sub={`${Object.keys(data.menu).length} dishes in ${sections.length} sections`} />
       {error && <p className="error">{error}</p>}
       <datalist id="sections">{sections.map((s) => <option key={s} value={s} />)}</datalist>
       <details className="card">
@@ -137,10 +138,10 @@ export default function MenuAdmin() {
         <details key={`${id}${JSON.stringify(d)}`} className="card">
           <summary className="row between">
             <b>{d.name}</b>
-            <span className="small">
-              {d.price ? money(d.price) : "No price"}
-              {d.discount > 0 && ` · ${d.discount}% off`}
-              {d.available === false && " · Off the menu"}
+            <span className="row-tight small">
+              {d.discount > 0 && <span className="tag">{d.discount}% off</span>}
+              {d.available === false && <span className="tag tag-red">Off the menu</span>}
+              <b>{d.price ? money(d.price) : "No price"}</b>
             </span>
           </summary>
           <DishForm id={id} dish={{...BLANK, ...d}} sectionOff={discounts[current]}

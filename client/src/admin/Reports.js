@@ -1,6 +1,7 @@
 import {useState} from "react";
 import {loadMenu, money, useLoad} from "../api";
 import {adminApi, today} from "./firebase";
+import PageHead from "./ui";
 
 // Date ranges in India time.
 const ranges = (month) => {
@@ -33,8 +34,7 @@ export default function Reports() {
 
   return (
     <>
-      <div className="row between">
-        <h1>Reports</h1>
+      <PageHead title="Reports" sub="Sales and best-performing dishes.">
         <div className="row">
           <div className="chips">
             {[["today", "Today"], ["month", "Month"], ["year", "This year"]].map(([k, l]) => (
@@ -46,7 +46,7 @@ export default function Reports() {
               onChange={(e) => e.target.value && setMonth(e.target.value)} />
           )}
         </div>
-      </div>
+      </PageHead>
       {error && <p className="error">{error.message}</p>}
       {data && (
         <>

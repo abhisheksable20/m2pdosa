@@ -1,6 +1,7 @@
 import {useCallback, useEffect, useRef, useState} from "react";
 import {money} from "../api";
-import {adminApi, itemsText} from "./firebase";
+import {adminApi} from "./firebase";
+import PageHead from "./ui";
 
 const COLUMNS = [
   ["pending", "Needs approval"], ["accepted", "Waiting for payment"],
@@ -62,47 +63,49 @@ export default function LiveOrders() {
   const toggleOpen = () => run("open",
     () => adminApi("/settings", "POST", {acceptingOrders: !data.open}));
 
+  const urgent = (o) => o.status === "pending" && minutesAgo(o.createdAt) >= 5;
+
   return (
     <>
-      <div className="row between">
-        <h1>Live orders</h1>
+      <PageHead title="Live orders" sub="Updates every 10 seconds. New orders beep.">
         {data && (
-          <button className={`btn ${data.open ? "btn-outline" : "btn-plum"}`}
-            disabled={busy === "open"} onClick={toggleOpen}>
-            {data.open ? "● Accepting orders" : "Paused · tap to open"}
+          <button className={`open-toggle ${data.open ? "is-open" : ""}`} role="switch"
+            aria-checked={data.open} disabled={busy === "open"} onClick={toggleOpen}>
+            <span className="dot" />{data.open ? "Taking orders" : "Paused"}
           </button>
         )}
-      </div>
+      </PageHead>
       {error && <p className="error">{error}</p>}
       {!data ? <p>Loading…</p> : (
         <div className="cols">
           {COLUMNS.map(([status, title]) => {
             const list = data.orders.filter((o) => o.status === status);
             return (
-              <section key={status} className="col" aria-label={title}>
+              <section key={status} className={`col col-${status}`} aria-label={title}>
                 <h2>{title} <span className="count">{list.length}</span></h2>
                 {list.map((o) => (
-                  <article key={o.id} className="card ticket">
-                    <div className="row between">
+                  <article key={o.id} className={`ticket ${o.hungry ? "is-hungry" : ""}`}>
+                    <div className="ticket-row">
                       <b className="tok">#{o.token}</b>
+                      <span className={`age ${urgent(o) ? "late" : ""}`}>{minutesAgo(o.createdAt)} min</span>
+                    </div>
+                    <div className="ticket-tags">
                       {o.hungry && <span className="tag tag-red">⚡ I'm Hungry</span>}
                       <span className="tag">
                         {o.mode === "take" ? "Takeaway" : o.table ? `Table ${o.table}` : "Dine-in"}
                       </span>
+                      <span className="tag tag-soft">{o.pay === "upi" ? "UPI" : "Cash"}</span>
                     </div>
-                    <small className="muted">
-                      {o.name}{o.phone && ` · ${o.phone}`} · {minutesAgo(o.createdAt)} min ago
-                    </small>
-                    <p>{itemsText(o.items)}</p>
-                    {o.notes && <p className="note small">Note: {o.notes}</p>}
-                    <p className="row between">
-                      <b>{money(o.total)}</b>
-                      <span className="small">{o.pay === "upi" ? "UPI" : "Cash"}</span>
-                    </p>
-                    <div className="row">
+                    <p className="ticket-who">{o.name}{o.phone && ` · ${o.phone}`}</p>
+                    <ul className="ticket-items">
+                      {o.items.map((i) => <li key={i.id}><b>{i.qty}×</b> {i.name}</li>)}
+                    </ul>
+                    {o.notes && <p className="note small">{o.notes}</p>}
+                    <div className="ticket-row ticket-total"><span>Total</span><b>{money(o.total)}</b></div>
+                    <div className="ticket-actions">
                       {ACTIONS[status].map(([next, label]) => (
                         <button key={next} disabled={busy === o.id}
-                          className={`btn grow ${next === "rejected" ? "btn-outline" : "btn-primary"}`}
+                          className={`btn ${next === "rejected" ? "btn-ghost" : "btn-primary"}`}
                           onClick={() => move(o.id, next)}>
                           {label || (o.pay === "upi" ? "UPI received" : "Cash received")}
                         </button>
@@ -110,7 +113,7 @@ export default function LiveOrders() {
                     </div>
                   </article>
                 ))}
-                {!list.length && <p className="muted small center">Nothing here.</p>}
+                {!list.length && <p className="col-empty">Nothing here</p>}
               </section>
             );
           })}

@@ -2,6 +2,7 @@ import {useState} from "react";
 import {Link} from "react-router-dom";
 import {money, useLoad} from "../api";
 import {adminApi, itemsText, today, when} from "./firebase";
+import PageHead from "./ui";
 
 const PAID = ["preparing", "ready", "served"];
 const STATUS = {pending: "Waiting", accepted: "Unpaid", preparing: "Cooking",
@@ -29,8 +30,8 @@ export default function Payments() {
 
   return (
     <>
-      <h1>Orders &amp; payments</h1>
-      <div className="row">
+      <PageHead title="Orders & payments" sub="Every order in a date range, and how it was paid." />
+      <div className="a-filters">
         <label>From<input type="date" value={from} max={to}
           onChange={(e) => setFrom(e.target.value)} /></label>
         <label>To<input type="date" value={to} min={from} max={today()}

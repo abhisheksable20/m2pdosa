@@ -2,6 +2,7 @@ import {useEffect, useState} from "react";
 import {NavLink, Route, Routes} from "react-router-dom";
 import {onAuthStateChanged, signInWithEmailAndPassword, signOut}
   from "firebase/auth";
+import {Icon, NAV_ICONS} from "../components/icons";
 import {auth} from "./firebase";
 import LiveOrders from "./LiveOrders";
 import MenuAdmin from "./MenuAdmin";
@@ -11,9 +12,9 @@ import Customers from "./Customers";
 import Reports from "./Reports";
 
 const TABS = [
-  ["", "Live orders"], ["menu", "Menu & prices"], ["home", "Home page"],
-  ["payments", "Orders & payments"], ["customers", "Customers"],
-  ["reports", "Reports"],
+  ["", "Live orders", "orders"], ["menu", "Menu & prices", "menu"],
+  ["home", "Home page", "home"], ["payments", "Orders & payments", "payments"],
+  ["customers", "Customers", "customers"], ["reports", "Reports", "reports"],
 ];
 
 const isAdmin = async (u) => (await u.getIdTokenResult()).claims.admin === true;
@@ -39,9 +40,12 @@ function Login() {
   };
   return (
     <main className="admin-login">
-      <form className="card stack-sm" onSubmit={submit}>
-        <img src="/logo.png" alt="" width="72" height="72" />
-        <h1>Admin panel</h1>
+      <form className="login-card" onSubmit={submit}>
+        <img src="/logo.png" alt="" width="76" height="76" />
+        <div className="center">
+          <h1>Kitchen admin</h1>
+          <p className="muted">Mumbai 2 Pune Dosa</p>
+        </div>
         <label>Email<input name="email" type="email" required
           autoComplete="username" /></label>
         <label>Password<input name="password" type="password" required
@@ -70,21 +74,27 @@ export default function AdminApp() {
   if (!user) return <Login />;
 
   return (
-    <>
-      <header className="admin-bar">
-        <div className="wrap">
-          <div className="row between">
-            <b className="brand-sm">M2P Dosa <span>Admin</span></b>
-            <button className="link" onClick={() => signOut(auth)}>Sign out</button>
-          </div>
-          <nav className="admin-tabs" aria-label="Admin">
-            {TABS.map(([to, label]) => (
-              <NavLink key={to} to={`/admin/${to}`} end>{label}</NavLink>
-            ))}
-          </nav>
+    <div className="admin">
+      <aside className="a-side">
+        <div className="a-brand">
+          <img src="/logo.png" alt="" width="40" height="40" />
+          <span>M2P Dosa<small>Kitchen admin</small></span>
         </div>
-      </header>
-      <main className="wrap stack">
+        <nav className="a-nav" aria-label="Admin">
+          {TABS.map(([to, label, icon]) => (
+            <NavLink key={to} to={`/admin/${to}`} end>
+              <Icon d={NAV_ICONS[icon]} />{label}
+            </NavLink>
+          ))}
+        </nav>
+        <div className="a-user">
+          <span className="avatar" aria-hidden="true">{user.email[0].toUpperCase()}</span>
+          <span className="a-email">{user.email}</span>
+          <button className="a-out" aria-label="Sign out" title="Sign out"
+            onClick={() => signOut(auth)}><Icon d={NAV_ICONS.out} /></button>
+        </div>
+      </aside>
+      <main className="a-main">
         <Routes>
           <Route index element={<LiveOrders />} />
           <Route path="menu" element={<MenuAdmin />} />
@@ -94,6 +104,6 @@ export default function AdminApp() {
           <Route path="reports" element={<Reports />} />
         </Routes>
       </main>
-    </>
+    </div>
   );
 }

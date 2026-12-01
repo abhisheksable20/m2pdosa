@@ -93,7 +93,8 @@ const getMenu = async (req, res) => {
     sort: m.sort ?? 0,
     rating: ratingOf(ratings[id]),
   })).sort((a, b) => a.sort - b.sort);
-  res.set("Cache-Control", "public, max-age=30");
+  // Not cached by browsers or Hosting, so price changes show at once.
+  res.set("Cache-Control", "no-cache");
   res.json({
     items,
     bestIds: settings.bestIds || [],

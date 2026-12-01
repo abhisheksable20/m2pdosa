@@ -97,10 +97,17 @@ export default function MenuAdmin() {
   useEffect(() => setSectionOff(discounts[current] ?? ""),
     [current, data]); // eslint-disable-line react-hooks/exhaustive-deps
 
+  const [sectionMsg, setSectionMsg] = useState("");
   const saveSection = (e) => {
     e.preventDefault();
+    setSectionMsg("");
     adminApi("/settings", "POST", {sectionDiscounts:
-      {...discounts, [current]: +sectionOff || 0}}).then(load, (err) => setError(err.message));
+      {...discounts, [current]: +sectionOff || 0}})
+        .then(load)
+        .then(() => setSectionMsg(+sectionOff
+          ? `Saved ✓ ${current} is now ${+sectionOff}% off.`
+          : `Saved ✓ No discount on ${current}.`),
+        (err) => setError(err.message));
   };
 
   if (!data) return error ? <p className="error">{error}</p> : <p>Loading…</p>;
@@ -120,19 +127,26 @@ export default function MenuAdmin() {
       </details>
       <nav className="chips" aria-label="Sections">
         {sections.map((s) => (
-          <button key={s} aria-pressed={s === current} onClick={() => setCat(s)}>
+          <button key={s} aria-pressed={s === current} onClick={() => {
+            setCat(s);
+            setSectionMsg("");
+          }}>
             {s}
           </button>
         ))}
       </nav>
-      <form className="card row" onSubmit={saveSection}>
+      <form className="card section-off" onSubmit={saveSection}>
         <label className="grow">Discount on all of {current} (%)
-          <input type="number" min="0" max="90" value={sectionOff}
-            onChange={(e) => setSectionOff(e.target.value)} />
+          <input type="number" min="0" max="90" placeholder="0" value={sectionOff}
+            onChange={(e) => {
+              setSectionOff(e.target.value);
+              setSectionMsg("");
+            }} />
         </label>
-        <button className="btn btn-plum">Save</button>
-        <p className="muted small">If a dish also has its own discount, the
-          bigger one is used.</p>
+        <button className="btn btn-plum"
+          disabled={(+sectionOff || 0) === (discounts[current] || 0)}>Save discount</button>
+        <p className="small grow">{sectionMsg ||
+          "Applies to every dish in this section. If a dish has its own discount, the bigger one is used."}</p>
       </form>
       {dishes.map(([id, d]) => (
         <details key={`${id}${JSON.stringify(d)}`} className="card">

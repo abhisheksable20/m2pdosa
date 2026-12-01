@@ -12,32 +12,51 @@ const ORDER_ID = /^[-\w]{20}$/;
 const text = (v, max) => typeof v === "string" ? v.trim().slice(0, max) : "";
 const bad = (res, error) => res.status(400).json({error});
 
-// POST /orders: the first order also creates the account and session.
-const create = async (req, res) => {
-  const b = req.body || {};
+// Checks the order details shared by customer and counter orders. Returns
+// {error} or the order's fields and priced lines.
+const parseOrder = (b, menu, settings) => {
   const name = text(b.name, 40);
   const phone = text(b.phone, 10);
   const items = Array.isArray(b.items) ? b.items : [];
   if (!name || (phone && !/^[6-9]\d{9}$/.test(phone)) ||
       !["dine", "take"].includes(b.mode) || !["cash", "upi"].includes(b.pay) ||
       !items.length || items.length > 30) {
-    return bad(res, "Please check your order details.");
-  }
-
-  const {menu, settings} = await catalog();
-  if (settings.acceptingOrders === false) {
-    return res.status(503).json({error: "We're not taking orders right now."});
+    return {error: "Please check your order details."};
   }
   const lines = [];
   for (const {id, qty} of items) {
     const m = Object.hasOwn(menu, id) ? menu[id] : null;
     if (!m || m.available === false || m.price == null ||
         !Number.isInteger(qty) || qty < 1 || qty > 20) {
-      return bad(res, "Some items are no longer available. Please refresh.");
+      return {error: "Some items are no longer available. Please refresh."};
     }
     lines.push({id, name: m.name, qty, price: finalPrice(m, settings),
       prepMin: m.prepMin || 5});
   }
+  return {lines, fields: {
+    name,
+    phone: phone || null,
+    mode: b.mode,
+    table: b.mode === "dine" && text(b.table, 6) || null,
+    notes: text(b.notes, 200) || null,
+    pay: b.pay,
+    items: lines,
+  }};
+};
+
+// Today's next token number (1, 2, 3… from midnight, India time).
+const nextToken = async () => (await db.ref(`counters/${istDay()}`)
+    .transaction((n) => (n || 0) + 1)).snapshot.val();
+
+// POST /orders: the first order also creates the account and session.
+const create = async (req, res) => {
+  const b = req.body || {};
+  const {menu, settings} = await catalog();
+  if (settings.acceptingOrders === false) {
+    return res.status(503).json({error: "We're not taking orders right now."});
+  }
+  const {error, lines, fields} = parseOrder(b, menu, settings);
+  if (error) return bad(res, error);
 
   // I'm Hungry: charge today's price, and only if the customer saw it.
   let fee = null;
@@ -59,8 +78,7 @@ const create = async (req, res) => {
         .json({error: "Sorry, we can't take your order right now."});
   }
 
-  const {snapshot} = await db.ref(`counters/${istDay()}`)
-      .transaction((n) => (n || 0) + 1);
+  const token = await nextToken();
   const now = Date.now();
   const id = db.ref("orders").push().key;
   const paths = {};
@@ -75,14 +93,8 @@ const create = async (req, res) => {
   }
   paths[`orders/${id}`] = {
     uid,
-    token: snapshot.val(),
-    name,
-    phone: phone || null,
-    mode: b.mode,
-    table: b.mode === "dine" && text(b.table, 6) || null,
-    notes: text(b.notes, 200) || null,
-    pay: b.pay,
-    items: lines,
+    token,
+    ...fields,
     hungry: fee !== null || null,
     hungryFee: fee,
     total: lines.reduce((n, l) => n + l.qty * l.price, 0) + (fee || 0),
@@ -93,8 +105,7 @@ const create = async (req, res) => {
   await db.ref().update(paths);
   clearQueue();
   if (sess) setCookie(res, sess.id);
-  res.status(201).json({id, token: snapshot.val(),
-    recoveryKey: key && key.key});
+  res.status(201).json({id, token, recoveryKey: key && key.key});
 };
 
 // GET /orders/:id (signed in): the customer's own order, with queue info.
@@ -172,4 +183,4 @@ const rate = async (req, res) => {
   res.json({ok: true});
 };
 
-module.exports = {create, get, me, rate};
+module.exports = {create, get, me, rate, parseOrder, nextToken};

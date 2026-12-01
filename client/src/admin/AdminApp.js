@@ -5,6 +5,7 @@ import {onAuthStateChanged, signInWithEmailAndPassword, signOut}
 import {Icon, NAV_ICONS} from "../components/icons";
 import {auth} from "./firebase";
 import LiveOrders from "./LiveOrders";
+import TakeOrder from "./TakeOrder";
 import MenuAdmin from "./MenuAdmin";
 import HomeSetup from "./HomeSetup";
 import Payments from "./Payments";
@@ -12,7 +13,8 @@ import Customers from "./Customers";
 import Reports from "./Reports";
 
 const TABS = [
-  ["", "Live orders", "orders"], ["menu", "Menu & prices", "menu"],
+  ["", "Live orders", "orders"], ["new", "Take order", "take"],
+  ["menu", "Menu & prices", "menu"],
   ["home", "Home page", "home"], ["payments", "Orders & payments", "payments"],
   ["customers", "Customers", "customers"], ["reports", "Reports", "reports"],
 ];
@@ -97,6 +99,7 @@ export default function AdminApp() {
       <main className="a-main">
         <Routes>
           <Route index element={<LiveOrders />} />
+          <Route path="new" element={<TakeOrder />} />
           <Route path="menu" element={<MenuAdmin />} />
           <Route path="home" element={<HomeSetup />} />
           <Route path="payments" element={<Payments />} />

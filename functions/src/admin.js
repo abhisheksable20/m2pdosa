@@ -2,6 +2,7 @@ const {ServerValue} = require("firebase-admin/database");
 const {admin, db, istDay} = require("./db");
 const {catalog, activeOrders, clearQueue, clearCatalog, HUNGRY} =
   require("./catalog");
+const {parseOrder, nextToken} = require("./orders");
 
 const inc = ServerValue.increment;
 const DAY_MS = 24 * 60 * 60 * 1000;
@@ -52,12 +53,17 @@ const recordSale = (o) => {
     [`stats/${day}/orders`]: inc(1),
     [`stats/${day}/revenue`]: inc(o.total),
     [`stats/${day}/${o.pay}`]: inc(o.total),
-    [`${c}/name`]: o.name,
-    [`${c}/orders`]: inc(1),
-    [`${c}/spent`]: inc(o.total),
-    [`${c}/lastAt`]: o.createdAt,
   };
-  if (o.phone) paths[`${c}/phone`] = o.phone;
+  // Counter orders have no customer account to add up.
+  if (o.uid) {
+    Object.assign(paths, {
+      [`${c}/name`]: o.name,
+      [`${c}/orders`]: inc(1),
+      [`${c}/spent`]: inc(o.total),
+      [`${c}/lastAt`]: o.createdAt,
+    });
+    if (o.phone) paths[`${c}/phone`] = o.phone;
+  }
   if (o.hungryFee) {
     paths[`stats/${day}/hungry`] = inc(o.hungryFee);
     paths[`stats/${day}/hungryOrders`] = inc(1);
@@ -97,6 +103,35 @@ const setStatus = async (req, res) => {
   if (status === "preparing") await recordSale(snapshot.val());
   clearQueue();
   res.json({status});
+};
+
+// POST /admin/orders {name, phone?, mode, table?, notes?, pay, items, paid}:
+// an order taken at the counter for someone without their phone. It needs
+// no approval; when paid now it goes straight onto the tawa.
+const counterOrder = async (req, res) => {
+  const b = {name: "Walk-in", ...req.body};
+  const {menu, settings} = await catalog();
+  const {error, lines, fields} = parseOrder(b, menu, settings);
+  if (error) return bad(res, error);
+  const now = Date.now();
+  const status = b.paid === false ? "accepted" : "preparing";
+  const order = {
+    uid: null,
+    counter: true,
+    token: await nextToken(),
+    ...fields,
+    total: lines.reduce((n, l) => n + l.qty * l.price, 0),
+    status,
+    active: true,
+    createdAt: now,
+    acceptedAt: now,
+    ...(status === "preparing" && {preparingAt: now}),
+  };
+  const ref = db.ref("orders").push();
+  await ref.set(order);
+  if (status === "preparing") await recordSale(order);
+  clearQueue();
+  res.status(201).json({id: ref.key, token: order.token, total: order.total});
 };
 
 // GET /admin/orders/history?from&to (up to 92 days)
@@ -271,6 +306,7 @@ const reports = async (req, res) => {
 };
 
 module.exports = {
-  requireAdmin, listOrders, setStatus, orderHistory, updateSettings, getMenu,
+  requireAdmin, listOrders, counterOrder, setStatus, orderHistory,
+  updateSettings, getMenu,
   saveDish, deleteDish, listCustomers, getCustomer, setBlocked, reports,
 };

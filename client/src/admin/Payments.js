@@ -71,7 +71,8 @@ export default function Payments() {
               <tr key={o.id}>
                 <td>{when(o.createdAt)}</td>
                 <td>#{o.token}</td>
-                <td><Link to={`/admin/customers?uid=${o.uid}`}>{o.name}</Link></td>
+                <td>{o.uid ? <Link to={`/admin/customers?uid=${o.uid}`}>{o.name}</Link>
+                  : <>{o.name} <span className="tag tag-soft">Counter</span></>}</td>
                 <td>{itemsText(o.items)}</td>
                 <td className="num">{money(amount(o))}</td>
                 <td>{o.pay === "upi" ? "UPI" : "Cash"}</td>

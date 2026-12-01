@@ -2,6 +2,7 @@ import {useCallback, useEffect, useRef, useState} from "react";
 import {money} from "../api";
 import {adminApi} from "./firebase";
 import PageHead from "./ui";
+import {Icon, NAV_ICONS} from "../components/icons";
 
 const COLUMNS = [
   ["pending", "Needs approval"], ["accepted", "Waiting for payment"],
@@ -91,6 +92,7 @@ export default function LiveOrders() {
                     </div>
                     <div className="ticket-tags">
                       {o.hungry && <span className="tag tag-red">⚡ I'm Hungry</span>}
+                      {o.counter && <span className="tag tag-soft">Counter</span>}
                       <span className="tag">
                         {o.mode === "take" ? "Takeaway" : o.table ? `Table ${o.table}` : "Dine-in"}
                       </span>
@@ -103,6 +105,12 @@ export default function LiveOrders() {
                     {o.notes && <p className="note small">{o.notes}</p>}
                     <div className="ticket-row ticket-total"><span>Total</span><b>{money(o.total)}</b></div>
                     <div className="ticket-actions">
+                      {status === "ready" && o.phone && (
+                        <a className="btn btn-call" href={`tel:+91${o.phone}`}
+                          aria-label={`Call ${o.name}`}>
+                          <Icon d={NAV_ICONS.phone} size={18} />Call
+                        </a>
+                      )}
                       {ACTIONS[status].map(([next, label]) => (
                         <button key={next} disabled={busy === o.id}
                           className={`btn ${next === "rejected" ? "btn-ghost" : "btn-primary"}`}

@@ -37,6 +37,7 @@ api.post("/recover", limit(5, 60), recovery.recover);
 const adminRoutes = express.Router(); // eslint-disable-line new-cap
 adminRoutes.use(adminApi.requireAdmin);
 adminRoutes.get("/orders", adminApi.listOrders);
+adminRoutes.post("/orders", adminApi.counterOrder);
 adminRoutes.get("/orders/history", adminApi.orderHistory);
 adminRoutes.post("/orders/:id/status", adminApi.setStatus);
 adminRoutes.post("/settings", adminApi.updateSettings);

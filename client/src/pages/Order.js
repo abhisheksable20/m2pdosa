@@ -1,14 +1,42 @@
 import {useEffect, useState} from "react";
 import {Link, useLocation, useNavigate, useParams} from "react-router-dom";
 import {api, money} from "../api";
+import {useCart} from "../cart";
 import KeyCard from "../components/KeyCard";
-import {Star} from "../components/icons";
+import {Arrow, Star} from "../components/icons";
 
-const STEPS = [
+const STATIONS = [
   ["pending", "Sent"], ["accepted", "Accepted"], ["preparing", "On the tawa"],
   ["ready", "Ready"], ["served", "Served"],
 ];
 const POLL_MS = 10000;
+const PAY = {upi: "UPI", cash: "Cash"};
+
+const headline = (o) => ({
+  pending: ["Order sent!", "Waiting for the kitchen to accept it."],
+  accepted: ["Accepted! Now pay to start", "The kitchen has your order. Pay at the counter and it goes on the tawa."],
+  preparing: ["On the tawa", "Paid, thank you. Your food is cooking."],
+  ready: ["Ready!", o.mode === "dine" ? "It's on its way to your table." : "Please collect it from the counter."],
+  served: ["Served. Enjoy!", `Thanks for eating with us, ${o.name}.`],
+  rejected: ["Sorry, we couldn't take this order", "You haven't been charged. Please ask at the counter."],
+})[o.status];
+
+const when = (t) => new Date(t).toLocaleString("en-IN",
+  {weekday: "short", hour: "numeric", minute: "2-digit"});
+
+// Side-view train that sits at the current stop.
+const Train = () => (
+  <svg width="52" height="34" viewBox="0 0 52 34" aria-hidden="true">
+    <rect x="1" y="8" width="22" height="18" rx="4" fill="#FCB80D" stroke="#241A28" strokeWidth="2" />
+    <rect x="5" y="12" width="6" height="5" rx="1" fill="#FFF5DA" stroke="#241A28" strokeWidth="1.2" />
+    <rect x="13" y="12" width="6" height="5" rx="1" fill="#FFF5DA" stroke="#241A28" strokeWidth="1.2" />
+    <path d="M23 19h4" stroke="#241A28" strokeWidth="2.5" />
+    <path d="M27 6h14a10 10 0 0 1 10 10v10H27z" fill="#5F2E70" stroke="#241A28" strokeWidth="2" />
+    <rect x="31" y="10" width="8" height="7" rx="1.5" fill="#FCB80D" />
+    <circle cx="47" cy="22" r="2.5" fill="#FFF5DA" />
+    {[8, 17, 33, 44].map((x) => <circle key={x} cx={x} cy="29" r="3.5" fill="#241A28" />)}
+  </svg>
+);
 
 // Five tappable stars; sending one rates the dish straight away.
 function RateDish({line, stars, onRate}) {
@@ -25,24 +53,15 @@ function RateDish({line, stars, onRate}) {
   );
 }
 
-const message = (o) => ({
-  pending: "Waiting for the kitchen to accept your order.",
-  accepted: `Accepted! Please pay ${money(o.total)} ${o.pay === "upi" ?
-    "by UPI" : "in cash"} at the counter.`,
-  preparing: "Paid. Your food is on the tawa.",
-  ready: o.mode === "dine" ? "Ready! It's on its way to your table." :
-    "Ready! Please collect it from the counter.",
-  served: "Served. Enjoy your meal!",
-  rejected: "Sorry, the kitchen couldn't take this order.",
-})[o.status];
-
 export default function Order() {
   const {id} = useParams();
   const {state, pathname} = useLocation();
   const navigate = useNavigate();
+  const {change} = useCart();
   // Show the key once: keep it in memory, drop it from browser history.
   const [recoveryKey] = useState(state?.recoveryKey);
   const [order, setOrder] = useState(null);
+  const [firstWait, setFirstWait] = useState(0); // for the countdown ring
   const [error, setError] = useState("");
   const [rateMsg, setRateMsg] = useState("");
 
@@ -54,6 +73,7 @@ export default function Order() {
     let timer;
     const load = () => api(`/orders/${id}`).then((o) => {
       setOrder(o);
+      setFirstWait((w) => Math.max(w, o.waitMin || 0));
       if (o.active) timer = setTimeout(load, POLL_MS);
     }, (err) => setError(err.message));
     load();
@@ -70,69 +90,98 @@ export default function Order() {
   }
   if (!order) return <main className="wrap"><p>Loading…</p></main>;
 
-  const step = STEPS.findIndex(([s]) => s === order.status);
+  const at = STATIONS.findIndex(([s]) => s === order.status);
+  const [title, sub] = headline(order);
   const rate = (dish, stars) => {
     setOrder((o) => ({...o, rated: {...o.rated, [dish]: stars}}));
     setRateMsg("");
     api(`/orders/${id}/rate`, {dish, stars}).catch((err) => setRateMsg(err.message));
   };
+  const again = () => {
+    for (const l of order.items) change(l.id, l.qty);
+    navigate("/checkout");
+  };
+  const cooking = order.active && ["pending", "preparing"].includes(order.status);
+  const done = firstWait ? Math.min(1, 1 - order.waitMin / firstWait) : 0;
+
   return (
-    <main className="wrap narrow stack">
-      <section className="card center stack-sm">
-        <span className="muted">Your token</span>
-        <span className="token">{order.token}</span>
-        {order.hungry && order.active && <span className="tag">⚡ Priority order</span>}
-        <p><b>{message(order)}</b></p>
-        <p className="muted small">This page updates on its own.</p>
-      </section>
+    <main className="wrap narrow tracking">
+      <article className="ticket-card" aria-label="Your ticket">
+        <div className="ticket-top">
+          <div className="ticket-token">
+            <span>Your token</span>
+            <b>{order.token}</b>
+          </div>
+          <div className="ticket-meta">
+            {order.hungry && order.active && <span className="tag tag-red">⚡ Priority</span>}
+            <b>{order.name}</b>
+            <span>{order.mode === "take" ? "Takeaway" : order.table ? `Dine-in · Table ${order.table}` : "Dine-in"}</span>
+            <span>{when(order.createdAt)}</span>
+          </div>
+        </div>
+        <div className="ticket-tear" aria-hidden="true" />
+        <div className="ticket-status" role="status">
+          <h1>{title}</h1>
+          <p className="muted">{sub}</p>
+        </div>
+        {at >= 0 && (
+          <div className="journey">
+            <span className="journey-track" aria-hidden="true">
+              <i style={{width: `${at * 25}%`}} />
+            </span>
+            <span className={`journey-train ${order.active ? "moving" : ""}`}
+              style={{left: `calc(var(--inset) + (100% - 2 * var(--inset)) * ${at / 4} - 26px)`}}>
+              <Train />
+            </span>
+            <ol aria-label="Order progress">
+              {STATIONS.map(([s, label], i) => (
+                <li key={s} className={i < at ? "done" : i === at ? "now" : ""}
+                  aria-current={i === at ? "step" : undefined}>{label}</li>
+              ))}
+            </ol>
+          </div>
+        )}
+      </article>
+
+      {order.status === "accepted" && (
+        <section className="pay-card" aria-labelledby="pay-h">
+          <div className="row between">
+            <h2 id="pay-h">Pay to start cooking</h2>
+            <b className="pay-amount">{money(order.total)}</b>
+          </div>
+          <ol className="numbered">
+            <li><span>1</span><p>Go to the counter and say <b>token {order.token}</b></p></li>
+            <li><span>2</span><p>Pay by <b>{PAY[order.pay]}</b>, as you chose</p></li>
+            <li><span>3</span><p>Your food goes straight on the tawa</p></li>
+          </ol>
+        </section>
+      )}
 
       {recoveryKey && (
         <KeyCard recoveryKey={recoveryKey}>
-          <p>Your order is saved on this device, so there's no sign-up. If you
-            change phones or clear your browser, this key is the only way to
-            get your orders back.</p>
+          <p>No sign-up needed. If you change phones or clear your browser, this
+            key brings your orders back.</p>
         </KeyCard>
       )}
 
-      {order.active && (
-        <div className="stats">
-          <div className="card stat"><span>Orders before yours</span>
-            <b>{order.ahead}</b></div>
-          <div className="card stat"><span>Ready in about</span>
-            <b>{order.waitMin} min</b></div>
-        </div>
-      )}
-
-      {step >= 0 && (
-        <ol className="steps card" aria-label="Order status">
-          {STEPS.map(([s, label], i) => (
-            <li key={s} className={i < step ? "done" : i === step ? "now" : ""}>
-              {label}
-            </li>
-          ))}
-        </ol>
-      )}
-
-      <section className="card stack-sm">
-        <h2>Your order</h2>
-        {order.items.map((l) => (
-          <p key={l.id} className="row between">
-            <span>{l.qty} × {l.name}</span><span>{money(l.qty * l.price)}</span>
+      {cooking && (
+        <section className="eta-card" aria-label="Time left">
+          <span className="eta-ring" style={{"--done": `${Math.round(done * 100)}%`}}>
+            <span><b>{order.waitMin}</b><small>min left</small></span>
+          </span>
+          <p>
+            <b>{order.status === "pending" ? "Ready in about " + order.waitMin + " min" : "Your food is on the tawa"}</b>
+            {order.ahead ? `${order.ahead} order${order.ahead > 1 ? "s" : ""} ahead of yours.`
+              : "You're next in line."}
+            {order.jumped > 0 && ` ⚡ Priority put you ahead of ${order.jumped} other${order.jumped > 1 ? "s" : ""}.`}
           </p>
-        ))}
-        {order.hungry && (
-          <p className="row between"><span>⚡ I'm Hungry (priority)</span>
-            <span>{money(order.hungryFee)}</span></p>
-        )}
-        <p className="row between total">
-          <span>Total · {order.pay === "upi" ? "UPI" : "Cash"}</span>
-          <span>{money(order.total)}</span>
-        </p>
-      </section>
+        </section>
+      )}
+
       {order.status === "served" && (
         <section className="card stack-sm" aria-labelledby="rate-h">
           <h2 id="rate-h">How was it?</h2>
-          <p className="muted small">Tap the stars to rate each dish. You can change it later.</p>
+          <p className="muted small">Tap the stars for each dish. It helps others pick.</p>
           {order.items.map((l) => (
             <RateDish key={l.id} line={l} stars={order.rated?.[l.id] || 0}
               onRate={(n) => rate(l.id, n)} />
@@ -140,7 +189,26 @@ export default function Order() {
           {rateMsg && <p className="error" role="alert">{rateMsg}</p>}
         </section>
       )}
-      <Link to="/menu" className="btn btn-outline">Order something more</Link>
+      {!order.active && (
+        <button className="btn btn-primary block" onClick={again}>Order the same again</button>
+      )}
+
+      <section className="card stack-sm" aria-labelledby="items-h">
+        <h2 id="items-h">Your order</h2>
+        {order.items.map((l) => (
+          <p key={l.id} className="row between">
+            <span>{l.qty} × {l.name}</span><span>{money(l.qty * l.price)}</span>
+          </p>
+        ))}
+        {order.hungry && (
+          <p className="row between"><span>⚡ I'm Hungry</span><span>{money(order.hungryFee)}</span></p>
+        )}
+        <p className="row between total">
+          <span>Total · {PAY[order.pay]}</span><span>{money(order.total)}</span>
+        </p>
+      </section>
+      {order.active && <p className="muted small center">This page updates on its own.</p>}
+      <Link to="/menu" className="see-all track-more">Order something more <Arrow /></Link>
     </main>
   );
 }

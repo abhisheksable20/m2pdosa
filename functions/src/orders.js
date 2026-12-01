@@ -111,6 +111,12 @@ const get = async (req, res) => {
     const upToMine = i < 0 ? [...queue, o] : queue.slice(0, i + 1);
     order.ahead = upToMine.length - 1;
     order.waitMin = waitMinutes(upToMine, settings);
+    // Earlier orders, not yet cooking, that I'm Hungry put this one ahead of.
+    if (o.hungry) {
+      order.jumped = queue.filter((q) => !q.hungry &&
+        q.createdAt < o.createdAt &&
+        ["pending", "accepted"].includes(q.status)).length;
+    }
   }
   res.json({id, ...order});
 };

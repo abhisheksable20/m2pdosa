@@ -90,17 +90,12 @@ export default function MyOrders() {
     <main className="wrap my-orders">
       <h1>My orders</h1>
 
-      <section className="journey-card" aria-label="Your spending">
-        <div>
-          <span className="eyebrow-light">Total spent</span>
-          <b className="journey-big">{money(spent)}</b>
-        </div>
-        <dl>
-          <div><dt>Paid orders</dt><dd>{paidCount}</dd></div>
-          <div><dt>Average</dt><dd>{paidCount ? money(Math.round(spent / paidCount)) : "—"}</dd></div>
-          {fav && <div className="fav"><dt>Your favourite</dt><dd>{fav}</dd></div>}
-        </dl>
-      </section>
+      <dl className="journey-card" aria-label="Your spending">
+        <div className="total"><dt>Total spent</dt><dd>{money(spent)}</dd></div>
+        <div><dt>Paid orders</dt><dd>{paidCount}</dd></div>
+        <div><dt>Average</dt><dd>{paidCount ? money(Math.round(spent / paidCount)) : "—"}</dd></div>
+        {fav && <div className="fav"><dt>Favourite</dt><dd>{fav}</dd></div>}
+      </dl>
 
       {live.length > 0 && (
         <section className="stack-sm" aria-labelledby="live-h">

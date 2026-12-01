@@ -2,10 +2,19 @@ import {useState} from "react";
 import {Link, useNavigate} from "react-router-dom";
 import {api, loadMenu, money, store, useLoad} from "../api";
 import {cartLines, useCart} from "../cart";
+import {prepText} from "../components/DishRow";
+import {Arrow, Clock, Plate, Trash} from "../components/icons";
+import Stepper from "../components/Stepper";
+
+const MODES = [["dine", "Dine-in"], ["take", "Takeaway"]];
+const PAYS = [
+  ["cash", "Cash at counter", "Pay at the counter once we accept"],
+  ["upi", "UPI", "Pay by UPI once we accept"],
+];
 
 export default function Checkout() {
   const navigate = useNavigate();
-  const {cart, clear} = useCart();
+  const {cart, change, clear} = useCart();
   const menu = useLoad(loadMenu).data;
   const [quote, setQuote] = useState(0); // bump to re-read the kitchen
   const kitchen = useLoad(() => api("/kitchen"), [quote]).data;
@@ -19,6 +28,7 @@ export default function Checkout() {
 
   const set = (k) => (e) => setForm({...form, [k]: e.target.value});
   const {lines, total} = cartLines(cart, menu?.items || []);
+  const count = lines.reduce((n, l) => n + l.qty, 0);
   // This cart's cook time, on top of the orders already in the queue.
   const cookMin = lines.reduce((n, l) => n + l.qty * l.prepMin, 0);
   const myCook = kitchen ? Math.ceil(cookMin / kitchen.tawas) : 0;
@@ -50,101 +60,129 @@ export default function Checkout() {
 
   if (menu && !lines.length) {
     return (
-      <main className="wrap stack">
-        <h1>Your cart is empty</h1>
+      <main className="wrap narrow stack center">
+        <Plate size={160} />
+        <h1>Your basket is empty</h1>
+        <p className="muted">Pick a dosa or two and they'll show up here.</p>
         <Link to="/menu" className="btn btn-primary">Browse the menu</Link>
       </main>
     );
   }
 
-  const choice = (k, v, label) => (
-    <button type="button" aria-pressed={form[k] === v}
-      onClick={() => setForm({...form, [k]: v})}>{label}</button>
-  );
+  // Radio buttons drawn as tappable options.
+  const options = (k, list, className) => list.map(([v, label, hint]) => (
+    <label key={v} className={`${className} ${form[k] === v ? "on" : ""}`}>
+      <input type="radio" name={k} value={v} checked={form[k] === v}
+        onChange={() => setForm({...form, [k]: v})} />
+      <span><b>{label}</b>{hint && <small>{hint}</small>}</span>
+    </label>
+  ));
 
   return (
-    <main className="wrap split">
-      <form id="checkout" className="card stack grow-main" onSubmit={submit}>
-        <h1>Almost there!</h1>
-        {kitchen && (
-          <p className="note">
-            {kitchen.queue ? `${kitchen.queue} order${kitchen.queue > 1 ? "s" : ""} ahead`
-              : "No orders ahead"} · ready in about {readyMin} min
-          </p>
-        )}
-        {fast && (
-          <label className={`hungry ${rush ? "on" : ""}`}>
-            <input type="checkbox" checked={!!rush}
-              onChange={(e) => setHungry(e.target.checked)} />
-            <span className="grow">
-              <b>⚡ I'm Hungry · +{money(fast.fee)}</b>
-              <small>Skip the queue: ready in about {fast.waitMin + myCook} min
-                instead of {readyMin}.</small>
-            </span>
-          </label>
-        )}
-        <label>Your name
-          <input required maxLength={40} autoComplete="given-name"
-            value={form.name} onChange={set("name")} />
-        </label>
-        <label>Mobile number <span className="muted">(optional)</span>
-          <input type="tel" inputMode="numeric" pattern="[6-9][0-9]{9}"
-            maxLength={10} placeholder="98XXXXXXXX" autoComplete="tel-national"
-            value={form.phone} onChange={set("phone")} />
-          <small className="muted">Only for a “your order is ready” text.
-            It's not used to log in.</small>
-        </label>
-        <fieldset>
-          <legend>Dine-in or takeaway?</legend>
-          <div className="chips">
-            {choice("mode", "dine", "Dine-in")}
-            {choice("mode", "take", "Takeaway")}
-          </div>
-        </fieldset>
-        {form.mode === "dine" && (
-          <label>Table number <span className="muted">(optional)</span>
-            <input maxLength={6} inputMode="numeric" value={form.table}
-              onChange={set("table")} />
-          </label>
-        )}
-        <label>Anything we should know? <span className="muted">(optional)</span>
-          <textarea rows={2} maxLength={200} placeholder="Less spicy, no onion…"
-            value={form.notes} onChange={set("notes")} />
-        </label>
-        <fieldset>
-          <legend>How will you pay?</legend>
-          <div className="chips">
-            {choice("pay", "cash", "Cash at counter")}
-            {choice("pay", "upi", "UPI")}
-          </div>
-        </fieldset>
-      </form>
+    <main className="wrap checkout">
+      <h1>Checkout</h1>
+      <div className="co-grid">
+        <form id="checkout" className="co-main" onSubmit={submit}>
+          <section className="co-card" aria-labelledby="basket-h">
+            <div className="co-title">
+              <h2 id="basket-h"><span>1</span>Your basket</h2>
+              <span className="muted small">{count} item{count === 1 ? "" : "s"}</span>
+            </div>
+            {lines.map((l) => (
+              <div key={l.id} className="co-line">
+                <span className="co-thumb">
+                  {l.img ? <img src={l.img} alt="" /> : <Plate size={44} />}
+                </span>
+                <span className="co-name">
+                  <b>{l.name}</b>
+                  <small className="muted prep"><Clock size={13} />{prepText(l)} · {money(l.finalPrice)} each</small>
+                </span>
+                <Stepper name={l.name} qty={l.qty} className="stepper light"
+                  onChange={(by) => change(l.id, by)} />
+                <b className="co-amount">{money(l.qty * l.finalPrice)}</b>
+                <button type="button" className="co-remove" aria-label={`Remove ${l.name}`}
+                  onClick={() => change(l.id, -l.qty)}><Trash /></button>
+              </div>
+            ))}
+            <Link to="/menu" className="see-all">Add more dishes <Arrow /></Link>
+          </section>
 
-      <aside className="card cart" aria-label="Order summary">
-        <h2>Order summary</h2>
-        {lines.map((l) => (
-          <p key={l.id} className="row between">
-            <span>{l.qty} × {l.name}<br />
-              <small className="muted">⏱ {l.prepMin} min each</small></span>
-            <span>{money(l.qty * l.finalPrice)}</span>
-          </p>
-        ))}
-        <p className="row between muted small">
-          <span>Cooking time</span><span>~{Math.ceil(cookMin / (kitchen?.tawas || 1))} min</span>
-        </p>
-        {rush && (
-          <p className="row between"><span>⚡ I'm Hungry</span><span>{money(fast.fee)}</span></p>
-        )}
-        <p className="row between total"><span>Total</span><span>{money(toPay)}</span></p>
-        {error && <p className="error" role="alert">{error}</p>}
-        <button form="checkout" className="btn btn-primary block"
-          disabled={busy || !menu}>
-          {busy ? "Sending…" : `Send order · ${money(toPay)}`}
-        </button>
-        <p className="muted small center">
-          The kitchen accepts your order first. Then you pay and get cooking.
-        </p>
-      </aside>
+          <section className="co-card" aria-labelledby="details-h">
+            <h2 id="details-h" className="co-title"><span>2</span>Your details</h2>
+            <div className="co-fields">
+              <label>Your name
+                <input required maxLength={40} autoComplete="given-name"
+                  value={form.name} onChange={set("name")} />
+              </label>
+              <label><span>Mobile <span className="muted">(optional)</span></span>
+                <input type="tel" inputMode="numeric" pattern="[6-9][0-9]{9}"
+                  maxLength={10} placeholder="98XXXXXXXX" autoComplete="tel-national"
+                  value={form.phone} onChange={set("phone")} />
+              </label>
+            </div>
+            <small className="muted">Your number is only for a “your order is ready”
+              text. It's not used to log in.</small>
+            <fieldset>
+              <legend>Eating here or taking it away?</legend>
+              <div className="segment">{options("mode", MODES, "seg")}</div>
+            </fieldset>
+            <div className="co-fields">
+              {form.mode === "dine" && (
+                <label><span>Table number <span className="muted">(optional)</span></span>
+                  <input maxLength={6} inputMode="numeric" value={form.table}
+                    onChange={set("table")} />
+                </label>
+              )}
+              <label className="co-notes"><span>Anything we should know? <span className="muted">(optional)</span></span>
+                <input maxLength={200} placeholder="Less spicy, no onion…"
+                  value={form.notes} onChange={set("notes")} />
+              </label>
+            </div>
+          </section>
+
+          <section className="co-card" aria-labelledby="pay-h">
+            <h2 id="pay-h" className="co-title"><span>3</span>How will you pay?</h2>
+            <div className="pay-options">{options("pay", PAYS, "pay-option")}</div>
+          </section>
+        </form>
+
+        <aside className="co-side" aria-label="Order summary">
+          {kitchen && (
+            <div className="co-eta">
+              <Clock size={28} />
+              <span>
+                <small>Ready in about</small>
+                <b>{rush ? fast.waitMin + myCook : readyMin} min</b>
+                <small>{kitchen.queue ? `${kitchen.queue} order${kitchen.queue > 1 ? "s" : ""} ahead of you`
+                  : "No orders ahead of you"}</small>
+              </span>
+            </div>
+          )}
+          {fast && (
+            <label className={`hungry ${rush ? "on" : ""}`}>
+              <input type="checkbox" checked={!!rush}
+                onChange={(e) => setHungry(e.target.checked)} />
+              <span className="grow">
+                <b>⚡ I'm Hungry · +{money(fast.fee)}</b>
+                <small>Skip the queue: ready in about {fast.waitMin + myCook} min
+                  instead of {readyMin}.</small>
+              </span>
+            </label>
+          )}
+          <div className="co-bill">
+            <h2>Bill</h2>
+            <p className="row between"><span>Item total</span><span>{money(total)}</span></p>
+            {rush && <p className="row between"><span>⚡ I'm Hungry</span><span>{money(fast.fee)}</span></p>}
+            <p className="row between total"><span>To pay</span><span>{money(toPay)}</span></p>
+            {error && <p className="error" role="alert">{error}</p>}
+            <button form="checkout" className="btn btn-primary block" disabled={busy || !menu}>
+              {busy ? "Sending…" : `Send order · ${money(toPay)}`}
+            </button>
+            <p className="muted small center">The kitchen accepts your order first.
+              Then you pay and we start cooking.</p>
+          </div>
+        </aside>
+      </div>
     </main>
   );
 }

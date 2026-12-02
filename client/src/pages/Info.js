@@ -1,6 +1,7 @@
 import {SITE, fmtPhone} from "../site";
 import {contactLinks, ICONS} from "../components/Footer";
-import {Clock, Icon} from "../components/icons";
+import {Link} from "react-router-dom";
+import {Arrow, Clock, Icon} from "../components/icons";
 
 const reachUs = [SITE.phone && `call us on ${fmtPhone(SITE.phone)}`,
   SITE.email && `email ${SITE.email}`].filter(Boolean).join(" or ") || "ask our staff at the counter";
@@ -65,20 +66,51 @@ const VALUES = [
   ["No queue", "Order and track from your table. We'll call your token."],
 ];
 
-const Legal = ({title, sections}) => (
-  <main className="wrap info">
-    <header className="info-head">
-      <span className="eyebrow">Legal</span>
-      <h1>{title}</h1>
-      <p className="muted">Last updated {SITE.legalUpdated}</p>
-    </header>
-    <div className="info-body">
-      {sections.map(([h, t], i) => (
-        <section key={h}><h2><span>{i + 1}</span>{h}</h2><p>{t}</p></section>
-      ))}
-    </div>
-  </main>
-);
+const LEGAL = {
+  terms: {title: "Terms & conditions", sections: TERMS,
+    intro: "The simple rules for ordering from your table.",
+    short: ["Pay only after we accept your order", "Full refund if we can't serve you",
+      "Tell us about allergies before ordering"]},
+  privacy: {title: "Privacy policy", sections: PRIVACY,
+    intro: "What we know about you, and why. Short and plain.",
+    short: ["No ads or tracking cookies", "We never sell your data",
+      "Ask us any time to delete it"]},
+};
+const TICK = "M5 12.5l4.5 4.5L19 7";
+
+function Legal({page}) {
+  const {title, intro, short, sections} = LEGAL[page];
+  return (
+    <main className="wrap legal">
+      <header className="legal-hero">
+        <span className="legal-tag">Legal · Updated {SITE.legalUpdated}</span>
+        <h1>{title}</h1>
+        <p>{intro}</p>
+        <ul className="legal-short" aria-label="In short">
+          {short.map((t) => <li key={t}><Icon d={TICK} size={16} />{t}</li>)}
+        </ul>
+      </header>
+      <div className="legal-grid">
+        <nav className="legal-toc" aria-label="On this page">
+          <h2 className="eyebrow">On this page</h2>
+          <ol>{sections.map(([h], i) => <li key={h}><a href={`#s${i + 1}`}>{h}</a></li>)}</ol>
+        </nav>
+        <div className="legal-body">
+          {sections.map(([h, t], i) => (
+            <section key={h} id={`s${i + 1}`} className="legal-card">
+              <span className="legal-num">{String(i + 1).padStart(2, "0")}</span>
+              <h2>{h}</h2><p>{t}</p>
+            </section>
+          ))}
+          <Link to="/contact" className="legal-ask">
+            <span><b>Still have a question?</b>We're happy to explain anything here.</span>
+            <span className="legal-ask-go">Contact us <Arrow size={16} /></span>
+          </Link>
+        </div>
+      </div>
+    </main>
+  );
+}
 
 function About() {
   return (
@@ -126,6 +158,5 @@ function Contact() {
 export default function Info({page}) {
   if (page === "about") return <About />;
   if (page === "contact") return <Contact />;
-  if (page === "terms") return <Legal title="Terms & conditions" sections={TERMS} />;
-  return <Legal title="Privacy policy" sections={PRIVACY} />;
+  return <Legal page={page} />;
 }

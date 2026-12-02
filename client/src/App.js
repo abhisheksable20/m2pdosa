@@ -20,7 +20,7 @@ const loading = <main className="wrap"><p>Loading…</p></main>;
 
 function Shop() {
   const {pathname} = useLocation();
-  useEffect(() => window.scrollTo(0, 0), [pathname]); // new page starts at the top
+  useEffect(() => { window.scrollTo(0, 0); }, [pathname]); // new page starts at the top
   return (
     <CartProvider>
       <Header />

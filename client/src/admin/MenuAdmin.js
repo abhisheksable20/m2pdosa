@@ -2,6 +2,7 @@ import {useCallback, useEffect, useMemo, useState} from "react";
 import {money} from "../api";
 import {adminApi} from "./firebase";
 import PageHead from "./ui";
+import {Spinner} from "../components/Skeleton";
 
 const NUMBERS = ["price", "discount", "prepMin", "serves"];
 const BLANK = {name: "", category: "", price: null, discount: 0, prepMin: 5,
@@ -110,7 +111,7 @@ export default function MenuAdmin() {
         (err) => setError(err.message));
   };
 
-  if (!data) return error ? <p className="error">{error}</p> : <p>Loading…</p>;
+  if (!data) return error ? <p className="error">{error}</p> : <Spinner />;
   const dishes = Object.entries(data.menu)
     .filter(([, d]) => d.category === current)
     .sort(([, a], [, b]) => a.sort - b.sort);

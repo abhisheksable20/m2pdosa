@@ -11,6 +11,7 @@ import HomeSetup from "./HomeSetup";
 import Payments from "./Payments";
 import Customers from "./Customers";
 import Reports from "./Reports";
+import {Spinner} from "../components/Skeleton";
 
 const TABS = [
   ["", "Live orders", "orders"], ["new", "Take order", "take"],
@@ -72,7 +73,7 @@ export default function AdminApp() {
     setUser(u);
   }), []);
 
-  if (user === undefined) return <main className="wrap"><p>Loading…</p></main>;
+  if (user === undefined) return <main className="wrap"><Spinner /></main>;
   if (!user) return <Login />;
 
   return (

@@ -3,6 +3,7 @@ import {Link} from "react-router-dom";
 import {money, useLoad} from "../api";
 import {adminApi, itemsText, today, when} from "./firebase";
 import PageHead from "./ui";
+import {Spinner} from "../components/Skeleton";
 
 const PAID = ["preparing", "ready", "served"];
 const STATUS = {pending: "Waiting", accepted: "Unpaid", preparing: "Cooking",
@@ -51,6 +52,7 @@ export default function Payments() {
         </label>
       </div>
       {error && <p className="error">{error.message}</p>}
+      {!data && !error && <Spinner />}
       <div className="stats">
         <div className="card stat"><span>Paid orders</span><b>{paid.length}</b></div>
         <div className="card stat dark"><span>Collected</span><b>{money(sum(paid))}</b></div>

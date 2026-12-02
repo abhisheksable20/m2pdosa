@@ -4,6 +4,7 @@ import {api, hasAccount, money, useLoad} from "../api";
 import KeyCard from "../components/KeyCard";
 import {PAID, STATUS, itemsText} from "../orderStatus";
 import {Arrow, Plate} from "../components/icons";
+import {PageSkeleton} from "../components/Skeleton";
 
 const day = (t) => new Date(t).toLocaleDateString("en-IN", {day: "numeric"});
 const month = (t) => new Date(t).toLocaleDateString("en-IN", {month: "short"});
@@ -71,7 +72,7 @@ export default function MyOrders() {
       </main>
     );
   }
-  if (!data) return <main className="wrap"><p>Loading…</p></main>;
+  if (!data) return <PageSkeleton rows={3} />;
 
   const {orders, spent, paidCount, recovery} = data;
   const live = orders.filter((o) => o.active);

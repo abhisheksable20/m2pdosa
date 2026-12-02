@@ -5,6 +5,7 @@ import {cartLines, useCart} from "../cart";
 import DishRow from "../components/DishRow";
 import DishSheet from "../components/DishSheet";
 import {Arrow, Sparkle} from "../components/icons";
+import {Skeleton} from "../components/Skeleton";
 
 const BEST = "Best sellers";
 const sectionId = (name) => `s-${name.toLowerCase().replace(/[^a-z0-9]+/g, "-")}`;
@@ -61,7 +62,7 @@ export default function Menu() {
     <main className="wrap menu-page">
       <div className="menu-head">
         <h1>Menu</h1>
-        <span className="muted small row-tight">{items.length} dishes
+        <span className="muted small row-tight">{data && `${items.length} dishes`}
           <span className="veg" role="img" aria-label="Pure veg" title="Pure veg" /></span>
       </div>
       <input type="search" className="search" placeholder="Search dosa, frankie, uttapam…"
@@ -79,6 +80,7 @@ export default function Menu() {
         </nav>
       )}
       {error && <p className="error">{error.message}</p>}
+      {!data && !error && <Skeleton rows={6} />}
 
       {q ? (
         <section className="menu-section" aria-label="Search results">

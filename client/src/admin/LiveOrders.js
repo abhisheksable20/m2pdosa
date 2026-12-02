@@ -3,6 +3,7 @@ import {money} from "../api";
 import {adminApi} from "./firebase";
 import PageHead from "./ui";
 import {Icon, NAV_ICONS} from "../components/icons";
+import {Spinner} from "../components/Skeleton";
 
 const COLUMNS = [
   ["pending", "Needs approval"], ["accepted", "Waiting for payment"],
@@ -77,7 +78,7 @@ export default function LiveOrders() {
         )}
       </PageHead>
       {error && <p className="error">{error}</p>}
-      {!data ? <p>Loading…</p> : (
+      {!data ? <Spinner /> : (
         <div className="cols">
           {COLUMNS.map(([status, title]) => {
             const list = data.orders.filter((o) => o.status === status);

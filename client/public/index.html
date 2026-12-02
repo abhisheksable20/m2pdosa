@@ -12,9 +12,14 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@600;700;800&family=Open+Sans:wght@400;600;700&display=swap" rel="stylesheet" />
   <title>Mumbai 2 Pune Dosa</title>
+  <style>/* Shown until the app's code arrives; React replaces it. */
+    .boot{min-height:100vh;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;margin:0;background:#FFF9EC}
+    .boot img{width:96px;height:96px;border-radius:50%;border:3px solid #3D1C49}
+    .boot i{width:28px;height:28px;border-radius:50%;border:3px solid #FFF5DA;border-top-color:#5F2E70;animation:boot .8s linear infinite}
+    @keyframes boot{to{transform:rotate(360deg)}}</style>
 </head>
 <body>
   <noscript>You need to enable JavaScript to order.</noscript>
-  <div id="root"></div>
+  <div id="root"><div class="boot" role="status" aria-label="Loading"><img src="%PUBLIC_URL%/logo.png" alt="Mumbai 2 Pune Dosa" /><i></i></div></div>
 </body>
 </html>

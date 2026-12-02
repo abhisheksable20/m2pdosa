@@ -5,6 +5,7 @@ import Header from "./components/Header";
 import Footer from "./components/Footer";
 import Home from "./pages/Home";
 import Menu from "./pages/Menu";
+import {PageSkeleton} from "./components/Skeleton";
 
 // Pages off the first-visit path load on demand. Customers never download
 // the admin panel or the Firebase Auth library.
@@ -16,7 +17,7 @@ const FeedMe = lazy(() => import("./pages/FeedMe"));
 const Info = lazy(() => import("./pages/Info"));
 const AdminApp = lazy(() => import("./admin/AdminApp"));
 
-const loading = <main className="wrap"><p>Loading…</p></main>;
+const loading = <PageSkeleton />;
 
 function Shop() {
   const {pathname} = useLocation();

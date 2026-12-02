@@ -5,6 +5,7 @@ import {prepText} from "../components/DishRow";
 import {Arrow, Clock, Plate, Plus, Repeat, Sparkle} from "../components/icons";
 import Stepper from "../components/Stepper";
 import {PAID, STATUS, itemsText} from "../orderStatus";
+import {Skeleton} from "../components/Skeleton";
 
 const STEPS = [
   ["Pick your dosas", "Add to the basket and send your order."],
@@ -122,6 +123,7 @@ export default function Home() {
         )}
       </div>
       {menu.error && <p className="error">{menu.error.message}</p>}
+      {!menu.data && !menu.error && <Skeleton hero rows={3} />}
 
       <div className="home-top">
         {promo && (

@@ -1,6 +1,7 @@
 import {useEffect, useState} from "react";
 import {adminApi} from "./firebase";
 import PageHead from "./ui";
+import {Spinner} from "../components/Skeleton";
 
 export default function HomeSetup() {
   const [menu, setMenu] = useState(null);
@@ -17,7 +18,7 @@ export default function HomeSetup() {
     }, (e) => setMsg(e.message));
   }, []);
 
-  if (!form) return msg ? <p className="error">{msg}</p> : <p>Loading…</p>;
+  if (!form) return msg ? <p className="error">{msg}</p> : <Spinner />;
   const name = (id) => menu.find(([i]) => i === id)?.[1].name || id;
   const update = (patch) => {
     setForm({...form, ...patch});

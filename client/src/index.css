@@ -1071,3 +1071,23 @@ h2.co-title, .co-title h2 { display: flex; align-items: center; justify-content:
   .value-grid h3, .steps h3 { margin: 0; align-self: end; }
   .value-grid p, .steps p { align-self: start; }
 }
+
+/* Loading: shimmering placeholders for customer pages, a spinner for admin */
+.bone { display: block; height: 14px; border-radius: 8px;
+  background: linear-gradient(90deg, #F0E6D4 30%, #FBF4E6 50%, #F0E6D4 70%) 0 0 / 300% 100%;
+  animation: shimmer 1.4s ease-in-out infinite; }
+@keyframes shimmer { from { background-position: 100% 0; } to { background-position: 0 0; } }
+.skel { display: flex; flex-direction: column; gap: 12px; }
+.skel-hero { height: 220px; margin-bottom: 8px; border-radius: 24px; }
+.skel-row { display: flex; align-items: center; gap: 14px; padding: 14px; border-radius: 18px;
+  background: #fff; border: 2px solid var(--line); }
+.skel-thumb { flex: none; width: 72px; height: 72px; border-radius: 14px; }
+.skel-lines { flex: 1; max-width: 420px; margin-right: auto; display: flex; flex-direction: column; gap: 10px; }
+.skel-lines .short { width: 45%; }
+.skel-btn { flex: none; width: 64px; height: 36px; border-radius: 999px; }
+.spinner { display: flex; align-items: center; gap: 12px; padding: 24px 0; color: var(--muted); }
+.spinner span { width: 26px; height: 26px; border-radius: 50%; border: 3px solid var(--marigold-tint);
+  border-top-color: var(--plum); animation: spin 0.8s linear infinite; }
+@keyframes spin { to { rotate: 360deg; } }
+@media (min-width: 768px) { .skel-hero { height: 300px; } }
+@media (prefers-reduced-motion: reduce) { .bone, .spinner span { animation-duration: 3s; } }

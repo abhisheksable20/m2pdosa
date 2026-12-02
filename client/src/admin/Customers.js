@@ -3,6 +3,7 @@ import {useSearchParams} from "react-router-dom";
 import {money, useLoad} from "../api";
 import {adminApi, itemsText, when} from "./firebase";
 import PageHead from "./ui";
+import {Spinner} from "../components/Skeleton";
 
 function Customer({c, onBlock}) {
   const {data, error} = useLoad(() => adminApi(`/customers/${c.uid}`), [c.uid]);
@@ -30,6 +31,7 @@ function Customer({c, onBlock}) {
       </div>
       <h3>Order history</h3>
       {error && <p className="error">{error.message}</p>}
+      {!data && !error && <Spinner />}
       {data?.orders.map((o) => (
         <article key={o.id} className="card order-row">
           <span className="grow">
@@ -61,6 +63,7 @@ export default function Customers() {
       <PageHead title="Customers"
         sub={data ? `${all.length} people have ordered` : "Everyone who has ordered"} />
       {error && <p className="error">{error.message}</p>}
+      {!data && !error && <Spinner />}
       <div className="split">
         <section className="stack-sm cart" aria-label="Customer list">
           <input type="search" placeholder="Search name or phone…"

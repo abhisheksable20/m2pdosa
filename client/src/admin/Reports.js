@@ -2,6 +2,7 @@ import {useState} from "react";
 import {loadMenu, money, useLoad} from "../api";
 import {adminApi, today} from "./firebase";
 import PageHead from "./ui";
+import {Spinner} from "../components/Skeleton";
 
 // Date ranges in India time.
 const ranges = (month) => {
@@ -48,6 +49,7 @@ export default function Reports() {
         </div>
       </PageHead>
       {error && <p className="error">{error.message}</p>}
+      {!data && !error && <Spinner />}
       {data && (
         <>
           <div className="stats">

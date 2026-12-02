@@ -4,6 +4,7 @@ import {loadMenu, money, useLoad} from "../api";
 import Stepper from "../components/Stepper";
 import {adminApi} from "./firebase";
 import PageHead from "./ui";
+import {Spinner} from "../components/Skeleton";
 
 const BLANK = {name: "", phone: "", mode: "dine", table: "", notes: "", pay: "cash", paid: true};
 const MODES = [["dine", "Dine-in"], ["take", "Takeaway"]];
@@ -81,6 +82,7 @@ export default function TakeOrder() {
     <>
       <PageHead title="Take an order" sub="For customers at the counter without their phone." />
       {error && <p className="error">{error.message}</p>}
+      {!data && !error && <Spinner />}
       <div className="take-grid">
         <section className="card stack-sm" aria-label="Dishes">
           <input type="search" placeholder="Search dishes…" aria-label="Search dishes"

@@ -4,6 +4,7 @@ import {api, money} from "../api";
 import {useCart} from "../cart";
 import KeyCard from "../components/KeyCard";
 import {Arrow, Star} from "../components/icons";
+import {PageSkeleton} from "../components/Skeleton";
 
 const STATIONS = [
   ["pending", "Sent"], ["accepted", "Accepted"], ["preparing", "On the tawa"],
@@ -88,7 +89,7 @@ export default function Order() {
       </main>
     );
   }
-  if (!order) return <main className="wrap"><p>Loading…</p></main>;
+  if (!order) return <PageSkeleton rows={3} />;
 
   const at = STATIONS.findIndex(([s]) => s === order.status);
   const [title, sub] = headline(order);

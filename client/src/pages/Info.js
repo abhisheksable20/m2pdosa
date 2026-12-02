@@ -60,11 +60,43 @@ const PRIVACY = [
   ["Contact", `For anything about your data, ${reachUs}.`],
 ];
 
+const TICK = "M5 12.5l4.5 4.5L19 7";
+const TICKET = "M3 7h18v3a2 2 0 0 0 0 4v3H3v-3a2 2 0 0 0 0-4zM14 7v10";
 const VALUES = [
-  ["Fresh off the tawa", "Every dosa is made when you order it, never kept waiting."],
-  ["Pure veg", "A fully vegetarian kitchen, from the batter to the chutneys."],
-  ["No queue", "Order and track from your table. We'll call your token."],
+  [<Clock size={22} />, "Fresh off the tawa", "Every dosa is made when you order it, never kept waiting."],
+  [<span className="veg" />, "Pure veg", "A fully vegetarian kitchen, from the batter to the chutneys."],
+  [<Icon d={TICKET} size={22} />, "No queue", "Order and track from your table. We'll call your token."],
 ];
+const STEPS = [
+  ["Pick your dosas", "Browse the menu and send your order from your table."],
+  ["Kitchen says yes", "We accept it, then you pay by UPI or cash."],
+  ["On the tawa", "Watch your token move up as we cook."],
+  ["Token called", "Pick up your plate, hot and crisp."],
+];
+const HELP = ["Keep your token number handy", "Come to the counter and show it",
+  "We'll sort it out on the spot"];
+
+// Plum header card shared by the About, Contact and legal pages.
+const Hero = ({tag, title, intro, points, art}) => (
+  <header className={`page-hero ${art ? "has-art" : ""}`}>
+    <div className="hero-text">
+      <span className="hero-tag">{tag}</span>
+      <h1>{title}</h1>
+      <p>{intro}</p>
+      <ul className="hero-points" aria-label="In short">
+        {points.filter(Boolean).map((t) => <li key={t}><Icon d={TICK} size={16} />{t}</li>)}
+      </ul>
+    </div>
+    {art}
+  </header>
+);
+
+const Ask = ({title, text, to, label}) => (
+  <Link to={to} className="ask-card">
+    <span><b>{title}</b>{text}</span>
+    <span className="ask-go">{label} <Arrow size={16} /></span>
+  </Link>
+);
 
 const LEGAL = {
   terms: {title: "Terms & conditions", sections: TERMS,
@@ -76,20 +108,12 @@ const LEGAL = {
     short: ["No ads or tracking cookies", "We never sell your data",
       "Ask us any time to delete it"]},
 };
-const TICK = "M5 12.5l4.5 4.5L19 7";
 
 function Legal({page}) {
   const {title, intro, short, sections} = LEGAL[page];
   return (
-    <main className="wrap legal">
-      <header className="legal-hero">
-        <span className="legal-tag">Legal · Updated {SITE.legalUpdated}</span>
-        <h1>{title}</h1>
-        <p>{intro}</p>
-        <ul className="legal-short" aria-label="In short">
-          {short.map((t) => <li key={t}><Icon d={TICK} size={16} />{t}</li>)}
-        </ul>
-      </header>
+    <main className="wrap info-page">
+      <Hero tag={`Legal · Updated ${SITE.legalUpdated}`} title={title} intro={intro} points={short} />
       <div className="legal-grid">
         <nav className="legal-toc" aria-label="On this page">
           <h2 className="eyebrow">On this page</h2>
@@ -102,10 +126,8 @@ function Legal({page}) {
               <h2>{h}</h2><p>{t}</p>
             </section>
           ))}
-          <Link to="/contact" className="legal-ask">
-            <span><b>Still have a question?</b>We're happy to explain anything here.</span>
-            <span className="legal-ask-go">Contact us <Arrow size={16} /></span>
-          </Link>
+          <Ask title="Still have a question?" text="We're happy to explain anything here."
+            to="/contact" label="Contact us" />
         </div>
       </div>
     </main>
@@ -114,17 +136,34 @@ function Legal({page}) {
 
 function About() {
   return (
-    <main className="wrap info">
-      <header className="info-head">
-        <span className="eyebrow">About us</span>
-        <h1>From Mumbai's streets to your table in Pune</h1>
-        <p>{SITE.name} brings the dosas Mumbai loves to eat on the go: crisp, buttery and
-          loaded with fillings, from classic masala to cheese, Schezwan and pav bhaji. Made
-          to order on a hot tawa, the way street cooks do it.</p>
-      </header>
-      <ul className="info-values">
-        {VALUES.map(([h, t]) => <li key={h}><h2>{h}</h2><p>{t}</p></li>)}
-      </ul>
+    <main className="wrap info-page">
+      <Hero tag="About us" title="From Mumbai's streets to your table in Pune"
+        intro={`${SITE.name} brings the dosas Mumbai loves to eat on the go: crisp, buttery
+          and loaded with fillings, from classic masala to cheese, Schezwan and pav bhaji.
+          Made to order on a hot tawa, the way street cooks do it.`}
+        points={["Made to order", "Pure veg kitchen", "Order from your table"]}
+        art={<div className="hero-art" aria-hidden="true"><img src="/logo.png" alt="" /></div>} />
+
+      <section className="info-sec" aria-labelledby="why-h">
+        <h2 id="why-h">What makes us different</h2>
+        <ul className="value-grid">
+          {VALUES.map(([icon, h, t]) => (
+            <li key={h}><span className="value-ic">{icon}</span><h3>{h}</h3><p>{t}</p></li>
+          ))}
+        </ul>
+      </section>
+
+      <section className="info-sec" aria-labelledby="steps-h">
+        <h2 id="steps-h">From order to plate</h2>
+        <ol className="steps">
+          {STEPS.map(([h, t], i) => (
+            <li key={h}><span className="step-num">{i + 1}</span><h3>{h}</h3><p>{t}</p></li>
+          ))}
+        </ol>
+      </section>
+
+      <Ask title="Want to say hello?" text="Feedback, ideas or a big group order. We'd love to hear it."
+        to="/contact" label="Contact us" />
     </main>
   );
 }
@@ -132,25 +171,39 @@ function About() {
 function Contact() {
   const links = contactLinks();
   return (
-    <main className="wrap info">
-      <header className="info-head">
-        <span className="eyebrow">Contact us</span>
-        <h1>We'd love to hear from you</h1>
-        <p>Questions, feedback or a big group order? Get in touch. For a problem with an
-          order, show your token number at the counter.</p>
-      </header>
-      {links.length > 0 ? (
-        <ul className="info-contact">
-          {links.map(({icon, label, text, ...a}) => (
-            <li key={label}><a {...a}>
-              <span className="info-ic"><Icon d={ICONS[icon]} size={22} /></span>
-              <span><b>{label}</b>{text}</span>
-            </a></li>
-          ))}
-        </ul>
-      ) : <p className="card">Ask our staff at the counter. They're happy to help.</p>}
-      {SITE.address && !SITE.mapsUrl && <p><b>Address:</b> {SITE.address}</p>}
-      {SITE.hours && <p className="info-hours"><Clock size={18} />{SITE.hours}</p>}
+    <main className="wrap info-page">
+      <Hero tag="Contact us" title="We'd love to hear from you"
+        intro="Questions, feedback or a big group order? Pick whatever's easiest for you."
+        points={[SITE.hours, "Group orders welcome", "Order help at the counter"]} />
+
+      <div className="contact-grid">
+        <section className="info-sec" aria-labelledby="reach-h">
+          <h2 id="reach-h">Reach us</h2>
+          {links.length > 0 ? (
+            <ul className="contact-cards">
+              {links.map(({icon, label, text, ...a}) => (
+                <li key={label}><a {...a}>
+                  <span className="value-ic"><Icon d={ICONS[icon]} size={22} /></span>
+                  <span className="contact-txt"><b>{label}</b>{text}</span>
+                  <Arrow size={18} />
+                </a></li>
+              ))}
+            </ul>
+          ) : (
+            <div className="contact-empty">
+              <span className="value-ic"><Icon d={ICONS.pin} size={22} /></span>
+              <p><b>Find us at the counter</b>Our staff are happy to help with anything.</p>
+            </div>
+          )}
+          {SITE.address && !SITE.mapsUrl && <p className="muted">{SITE.address}</p>}
+        </section>
+
+        <aside className="help-card" aria-labelledby="help-h">
+          <span className="value-ic"><Icon d={TICKET} size={22} /></span>
+          <h2 id="help-h">Problem with an order?</h2>
+          <ol>{HELP.map((t, i) => <li key={t}><span>{i + 1}</span>{t}</li>)}</ol>
+        </aside>
+      </div>
     </main>
   );
 }

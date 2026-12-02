@@ -62,7 +62,11 @@ export default function Order() {
   // Show the key once: keep it in memory, drop it from browser history.
   const [recoveryKey] = useState(state?.recoveryKey);
   const [order, setOrder] = useState(null);
-  const [firstWait, setFirstWait] = useState(0); // for the countdown ring
+  // Countdown: {start, end} times. The server's estimate only changes when the
+  // kitchen moves an order on, so the clock ticks here and takes the server's
+  // number again only when it's sooner, or more than a minute later.
+  const [eta, setEta] = useState(null);
+  const [now, setNow] = useState(Date.now());
   const [error, setError] = useState("");
   const [rateMsg, setRateMsg] = useState("");
 
@@ -80,7 +84,9 @@ export default function Order() {
       if (document.hidden) return;
       api(`/orders/${id}`).then((o) => {
         setOrder(o);
-        setFirstWait((w) => Math.max(w, o.waitMin || 0));
+        const end = Date.now() + (o.waitMin || 0) * 60000;
+        setEta((e) => !o.active ? null : !e ? {start: Date.now(), end} :
+          end < e.end || end > e.end + 60000 ? {...e, end} : e);
         active = o.active;
         if (active) timer = setTimeout(load, POLL_MS);
       }, (err) => setError(err.message));
@@ -93,6 +99,13 @@ export default function Order() {
       document.removeEventListener("visibilitychange", onShow);
     };
   }, [id]);
+
+  const ticking = !!eta;
+  useEffect(() => {
+    if (!ticking) return undefined;
+    const t = setInterval(() => setNow(Date.now()), 1000);
+    return () => clearInterval(t);
+  }, [ticking]);
 
   if (error) {
     return (
@@ -117,7 +130,12 @@ export default function Order() {
     navigate("/checkout");
   };
   const cooking = order.active && ["pending", "preparing"].includes(order.status);
-  const done = firstWait ? Math.min(1, 1 - order.waitMin / firstWait) : 0;
+  const left = eta ? Math.max(0, eta.end - now) : 0;
+  const done = eta && eta.end > eta.start ?
+    Math.min(1, Math.max(0, (now - eta.start) / (eta.end - eta.start))) : 1;
+  const secs = Math.floor(left / 1000);
+  const clock = `${Math.floor(secs / 60)}:${String(secs % 60).padStart(2, "0")}`;
+  const mins = Math.ceil(left / 60000);
 
   return (
     <main className="wrap narrow tracking">
@@ -182,10 +200,12 @@ export default function Order() {
       {cooking && (
         <section className="eta-card" aria-label="Time left">
           <span className="eta-ring" style={{"--done": `${Math.round(done * 100)}%`}}>
-            <span><b>{order.waitMin}</b><small>min left</small></span>
+            <span role="timer"><b>{left ? clock : "0:00"}</b>
+              <small>{left ? "min left" : "any moment"}</small></span>
           </span>
           <p>
-            <b>{order.status === "pending" ? "Ready in about " + order.waitMin + " min" : "Your food is on the tawa"}</b>
+            <b>{!left ? "Almost ready" : order.status === "pending" ?
+              `Ready in about ${mins} min` : "Your food is on the tawa"}</b>
             {order.ahead ? `${order.ahead} order${order.ahead > 1 ? "s" : ""} ahead of yours.`
               : "You're next in line."}
             {order.jumped > 0 && ` ⚡ Priority put you ahead of ${order.jumped} other${order.jumped > 1 ? "s" : ""}.`}

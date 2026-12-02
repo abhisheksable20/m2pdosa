@@ -87,9 +87,17 @@ const clearQueue = () => {
 const cookMinutes = (orders) => orders.reduce((sum, o) =>
   sum + o.items.reduce((n, i) => n + i.qty * i.prepMin, 0), 0);
 
+// Cooking still to do for one order: none once it's ready, and less as time
+// passes on the tawa.
+const minutesLeft = (o, now) => o.status === "ready" ? 0 :
+  o.status === "preparing" && o.preparingAt ?
+    Math.max(0, cookMinutes([o]) - (now - o.preparingAt) / 60000) :
+    cookMinutes([o]);
+
 // Minutes to cook these orders, with the kitchen's tawas working in parallel.
-const waitMinutes = (orders, settings) =>
-  Math.ceil(cookMinutes(orders) / Math.max(1, settings.tawas || 1));
+const waitMinutes = (orders, settings, now = Date.now()) => Math.ceil(
+    orders.reduce((n, o) => n + minutesLeft(o, now), 0) /
+    Math.max(1, settings.tawas || 1));
 
 // I'm Hungry: offered once the normal wait passes `after` minutes. It costs
 // `base` rupees, plus `step` more for every further 10 minutes of waiting.

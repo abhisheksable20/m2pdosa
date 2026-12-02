@@ -23,6 +23,11 @@ const limit = (max, minutes) => rateLimit({
 
 const api = express.Router(); // eslint-disable-line new-cap
 api.use(limit(300, 15));
+// API answers are personal or live: never stored by browsers or the CDN.
+api.use((req, res, next) => {
+  res.set("Cache-Control", "private, no-store");
+  next();
+});
 api.get("/menu", getMenu);
 api.get("/kitchen", getKitchen);
 api.post("/orders", limit(20, 60), session(false), orders.create);
@@ -31,7 +36,7 @@ api.post("/orders/:id/rate", limit(60, 60), session(true), orders.rate);
 api.get("/me", session(true), orders.me);
 api.post("/feedme", limit(60, 15), session(false), feedMe);
 api.post("/recovery/create", limit(10, 60), session(true), recovery.create);
-api.post("/recovery/confirm", session(true), recovery.confirm);
+api.post("/recovery/confirm", limit(20, 60), session(true), recovery.confirm);
 api.post("/recover", limit(5, 60), recovery.recover);
 
 const adminRoutes = express.Router(); // eslint-disable-line new-cap

@@ -1,10 +1,17 @@
+const {ServerValue} = require("firebase-admin/database");
 const {db} = require("./db");
 
-const TTL = 10 * 1000;
+const CHECK_MS = 10 * 1000; // how often to ask whether the menu changed
+const RATINGS_MS = 5 * 60 * 1000; // ratings may lag a few minutes
+const QUEUE_MS = 10 * 1000;
 let menuCache = null;
-let menuUntil = 0;
+let menuLoad = null;
 let queueCache = null;
 let queueUntil = 0;
+let queueLoad = null;
+
+// Admin writes add this to their update so every instance reloads the menu.
+const CATALOG_CHANGED = {"meta/catalog": ServerValue.increment(1)};
 
 const finalPrice = (item, settings) => {
   const d = Math.max(item.discount || 0,
@@ -12,16 +19,35 @@ const finalPrice = (item, settings) => {
   return Math.round(item.price * (100 - d) / 100);
 };
 
-// Menu, settings and dish ratings, cached for a few seconds per instance.
-const catalog = async () => {
-  if (menuCache && menuUntil > Date.now()) return menuCache;
+const val = (path) => db.ref(path).get().then((s) => s.val() || {});
+
+// Menu, settings and dish ratings, kept in memory. Every few seconds one tiny
+// read of meta/catalog tells whether the admin changed anything; the menu
+// itself is downloaded again only then.
+const loadCatalog = async () => {
+  const now = Date.now();
+  const c = menuCache;
+  const version = (await db.ref("meta/catalog").get()).val() || 0;
+  const changed = !c || version !== c.version;
+  const rerate = changed || now - c.ratedAt > RATINGS_MS;
   const [menu, settings, ratings] = await Promise.all([
-    db.ref("menu").get(), db.ref("settings").get(), db.ref("ratings").get(),
+    changed ? val("menu") : c.menu,
+    changed ? val("settings") : c.settings,
+    rerate ? val("ratings") : c.ratings,
   ]);
-  menuCache = {menu: menu.val() || {}, settings: settings.val() || {},
-    ratings: ratings.val() || {}};
-  menuUntil = Date.now() + TTL;
-  return menuCache;
+  return {menu, settings, ratings, version, checkedAt: now,
+    ratedAt: rerate ? now : c.ratedAt};
+};
+
+const catalog = async () => {
+  if (menuCache && Date.now() - menuCache.checkedAt < CHECK_MS) {
+    return menuCache;
+  }
+  // Requests arriving together share one load.
+  menuLoad ||= loadCatalog().finally(() => {
+    menuLoad = null;
+  });
+  return menuCache = await menuLoad;
 };
 
 const clearCatalog = () => {
@@ -34,18 +60,24 @@ const STARTED = ["preparing", "ready"];
 const rank = (o) => STARTED.includes(o.status) ? 0 : o.hungry ? 1 : 2;
 
 // Orders still in the kitchen's hands, in cooking order.
-const activeOrders = async () => {
-  if (queueCache && queueUntil > Date.now()) return queueCache;
+const loadQueue = async () => {
   const snap = await db.ref("orders").orderByChild("active").equalTo(true)
       .get();
   const list = [];
   snap.forEach((s) => {
     list.push({id: s.key, ...s.val()});
   });
-  list.sort((a, b) => rank(a) - rank(b) || a.createdAt - b.createdAt);
-  queueCache = list;
-  queueUntil = Date.now() + TTL;
-  return list;
+  return list.sort((a, b) => rank(a) - rank(b) || a.createdAt - b.createdAt);
+};
+
+const activeOrders = async () => {
+  if (queueCache && queueUntil > Date.now()) return queueCache;
+  queueLoad ||= loadQueue().finally(() => {
+    queueLoad = null;
+  });
+  queueCache = await queueLoad;
+  queueUntil = Date.now() + QUEUE_MS;
+  return queueCache;
 };
 
 const clearQueue = () => {
@@ -122,6 +154,6 @@ const getKitchen = async (req, res) => {
 };
 
 module.exports = {
-  catalog, clearCatalog, activeOrders, clearQueue, finalPrice, waitMinutes,
-  hungryFee, HUNGRY, ratingOf, getMenu, getKitchen,
+  catalog, clearCatalog, CATALOG_CHANGED, activeOrders, clearQueue, finalPrice,
+  waitMinutes, hungryFee, HUNGRY, ratingOf, getMenu, getKitchen,
 };

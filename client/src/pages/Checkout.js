@@ -1,6 +1,6 @@
 import {useState} from "react";
 import {Link, useNavigate} from "react-router-dom";
-import {api, loadMenu, money, store, useLoad} from "../api";
+import {api, forgetMe, loadMenu, money, store, useLoad} from "../api";
 import {cartLines, useCart} from "../cart";
 import {prepText} from "../components/DishRow";
 import {Arrow, Clock, Plate, Trash} from "../components/icons";
@@ -47,6 +47,7 @@ export default function Checkout() {
         ...(rush && {hungry: true, hungryFee: fast.fee}),
       });
       store.set("hasAccount", "1");
+      forgetMe();
       store.set("name", form.name);
       store.set("phone", form.phone);
       clear();

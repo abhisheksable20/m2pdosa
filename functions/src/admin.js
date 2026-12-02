@@ -1,7 +1,7 @@
 const {ServerValue} = require("firebase-admin/database");
 const {admin, db, istDay} = require("./db");
-const {catalog, activeOrders, clearQueue, clearCatalog, HUNGRY} =
-  require("./catalog");
+const {catalog, activeOrders, clearQueue, clearCatalog, CATALOG_CHANGED,
+  HUNGRY} = require("./catalog");
 const {parseOrder, nextToken} = require("./orders");
 
 const inc = ServerValue.increment;
@@ -183,7 +183,9 @@ const updateSettings = async (req, res) => {
     }
     s.sectionDiscounts = d;
   }
-  await db.ref("settings").update(s);
+  const paths = {...CATALOG_CHANGED};
+  for (const [k, v] of Object.entries(s)) paths[`settings/${k}`] = v;
+  await db.ref().update(paths);
   clearCatalog();
   res.json(s);
 };
@@ -214,7 +216,8 @@ const dish = (b, sort) => {
     (d.price === null || int(d.price, 1, 5000)) && int(d.discount, 0, 90) &&
     int(d.prepMin, 1, 60) && int(d.serves, 1, 10) &&
     // A full https URL, or a path on this site such as /dishes/x.jpg.
-    (d.img === null || /^(https:\/\/|\/(?!\/))\S{1,490}$/.test(d.img));
+    (d.img === null ||
+      /^(https:\/\/|\/(?!\/))[^\s"'()<>\\]{1,490}$/.test(d.img));
   return ok ? d : null;
 };
 
@@ -227,7 +230,7 @@ const saveDish = async (req, res) => {
   if (!old) return notFound(res);
   const d = dish({...old, ...req.body}, old.sort);
   if (!d) return bad(res);
-  await ref.set(d);
+  await db.ref().update({[`menu/${id}`]: d, ...CATALOG_CHANGED});
   clearCatalog();
   res.json({id, ...d});
 };
@@ -237,7 +240,8 @@ const deleteDish = async (req, res) => {
   const id = req.params.id;
   if (!ID.test(id)) return notFound(res);
   const {settings} = await catalog();
-  const paths = {[`menu/${id}`]: null, [`ratings/${id}`]: null};
+  const paths = {[`menu/${id}`]: null, [`ratings/${id}`]: null,
+    ...CATALOG_CHANGED};
   if (settings.promotedId === id) paths["settings/promotedId"] = null;
   if ((settings.bestIds || []).includes(id)) {
     paths["settings/bestIds"] = settings.bestIds.filter((x) => x !== id);

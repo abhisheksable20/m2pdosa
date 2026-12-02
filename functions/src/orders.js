@@ -25,7 +25,8 @@ const parseOrder = (b, menu, settings) => {
   }
   const lines = [];
   for (const {id, qty} of items) {
-    const m = Object.hasOwn(menu, id) ? menu[id] : null;
+    const m = typeof id === "string" && Object.hasOwn(menu, id) ?
+      menu[id] : null;
     if (!m || m.available === false || m.price == null ||
         !Number.isInteger(qty) || qty < 1 || qty > 20) {
       return {error: "Some items are no longer available. Please refresh."};
@@ -109,16 +110,18 @@ const create = async (req, res) => {
 };
 
 // GET /orders/:id (signed in): the customer's own order, with queue info.
+// Customers poll this, so an order still in the kitchen comes from the cached
+// queue; only finished or brand-new orders cost a database read.
 const get = async (req, res) => {
   const id = req.params.id;
-  const o = ORDER_ID.test(id) && (await db.ref(`orders/${id}`).get()).val();
-  if (!o || o.uid !== req.uid) {
-    return res.status(404).json({error: "Order not found"});
-  }
-  const {uid, ...order} = o; // eslint-disable-line no-unused-vars
+  const notFound = () => res.status(404).json({error: "Order not found"});
+  if (!ORDER_ID.test(id)) return notFound();
+  const [{settings}, queue] = await Promise.all([catalog(), activeOrders()]);
+  const i = queue.findIndex((q) => q.id === id);
+  const o = i >= 0 ? queue[i] : (await db.ref(`orders/${id}`).get()).val();
+  if (!o || o.uid !== req.uid) return notFound();
+  const {uid, id: _, ...order} = o; // eslint-disable-line no-unused-vars
   if (o.active) {
-    const [{settings}, queue] = await Promise.all([catalog(), activeOrders()]);
-    const i = queue.findIndex((q) => q.id === id);
     const upToMine = i < 0 ? [...queue, o] : queue.slice(0, i + 1);
     order.ahead = upToMine.length - 1;
     order.waitMin = waitMinutes(upToMine, settings);

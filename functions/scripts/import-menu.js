@@ -72,6 +72,7 @@ async function main() {
     update["settings/promotedId"] = "paneer-lajawab-dosa";
   }
 
+  update["meta/catalog"] = admin.database.ServerValue.increment(1);
   await db.ref().update(update);
   console.log(`Saved ${seen.size} dishes (${added} new), ` +
     `${best.length} best sellers.`);

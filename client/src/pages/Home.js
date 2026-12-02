@@ -1,5 +1,5 @@
 import {Link, useNavigate} from "react-router-dom";
-import {api, hasAccount, loadMenu, money, useLoad} from "../api";
+import {api, loadMe, loadMenu, money, useLoad} from "../api";
 import {useCart} from "../cart";
 import {prepText} from "../components/DishRow";
 import {Arrow, Clock, Plate, Plus, Repeat, Sparkle} from "../components/icons";
@@ -92,8 +92,7 @@ export default function Home() {
   const {cart, change} = useCart();
   const menu = useLoad(loadMenu);
   const kitchen = useLoad(() => api("/kitchen")).data;
-  const me = useLoad(() => hasAccount() ? api("/me") : Promise.resolve(null))
-    .data;
+  const me = useLoad(loadMe).data;
 
   const items = menu.data?.items || [];
   const byId = new Map(items.map((i) => [i.id, i]));

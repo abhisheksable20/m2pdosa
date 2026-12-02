@@ -37,6 +37,25 @@ export const loadMenu = () =>
     throw err;
   }));
 
+// The signed-in customer's orders. Home and Menu share one copy for a short
+// while; pass fresh = true to always ask the server.
+let meRequest = null;
+let meAt = 0;
+export const loadMe = (fresh) => {
+  if (!hasAccount()) return Promise.resolve(null);
+  if (fresh || Date.now() - meAt > 30000) {
+    meAt = Date.now();
+    meRequest = api("/me").catch((err) => {
+      meAt = 0;
+      throw err;
+    });
+  }
+  return meRequest;
+};
+export const forgetMe = () => {
+  meAt = 0;
+};
+
 // localStorage can throw in private mode; the site still works without it.
 export const store = {
   get: (k) => { try { return localStorage.getItem(k); } catch { return null; } },

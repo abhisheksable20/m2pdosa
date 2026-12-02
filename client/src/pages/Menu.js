@@ -1,6 +1,6 @@
 import {useEffect, useMemo, useRef, useState} from "react";
 import {Link, useSearchParams} from "react-router-dom";
-import {api, hasAccount, loadMenu, money, useLoad} from "../api";
+import {api, loadMe, loadMenu, money, useLoad} from "../api";
 import {cartLines, useCart} from "../cart";
 import DishRow from "../components/DishRow";
 import DishSheet from "../components/DishSheet";
@@ -13,7 +13,7 @@ const sectionId = (name) => `s-${name.toLowerCase().replace(/[^a-z0-9]+/g, "-")}
 export default function Menu() {
   const {data, error} = useLoad(loadMenu);
   const kitchen = useLoad(() => api("/kitchen")).data;
-  const mine = useLoad(() => hasAccount() ? api("/me") : Promise.resolve(null)).data;
+  const mine = useLoad(loadMe).data;
   const {cart} = useCart();
   const [params] = useSearchParams();
   const [query, setQuery] = useState("");

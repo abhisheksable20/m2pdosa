@@ -1,6 +1,6 @@
 import {useEffect, useState} from "react";
 import {Link, useLocation, useNavigate, useParams} from "react-router-dom";
-import {api, money} from "../api";
+import {api, forgetMe, money} from "../api";
 import {useCart} from "../cart";
 import KeyCard from "../components/KeyCard";
 import {Arrow, Star} from "../components/icons";
@@ -70,15 +70,28 @@ export default function Order() {
     if (state?.recoveryKey) navigate(pathname, {replace: true, state: null});
   }, [state, pathname, navigate]);
 
+  // Check every few seconds while the order is in the kitchen; pause while the
+  // phone is locked or the tab hidden, and catch up as soon as it's back.
   useEffect(() => {
     let timer;
-    const load = () => api(`/orders/${id}`).then((o) => {
-      setOrder(o);
-      setFirstWait((w) => Math.max(w, o.waitMin || 0));
-      if (o.active) timer = setTimeout(load, POLL_MS);
-    }, (err) => setError(err.message));
+    let active = true;
+    const load = () => {
+      clearTimeout(timer);
+      if (document.hidden) return;
+      api(`/orders/${id}`).then((o) => {
+        setOrder(o);
+        setFirstWait((w) => Math.max(w, o.waitMin || 0));
+        active = o.active;
+        if (active) timer = setTimeout(load, POLL_MS);
+      }, (err) => setError(err.message));
+    };
+    const onShow = () => active && !document.hidden && load();
     load();
-    return () => clearTimeout(timer);
+    document.addEventListener("visibilitychange", onShow);
+    return () => {
+      clearTimeout(timer);
+      document.removeEventListener("visibilitychange", onShow);
+    };
   }, [id]);
 
   if (error) {
@@ -96,7 +109,8 @@ export default function Order() {
   const rate = (dish, stars) => {
     setOrder((o) => ({...o, rated: {...o.rated, [dish]: stars}}));
     setRateMsg("");
-    api(`/orders/${id}/rate`, {dish, stars}).catch((err) => setRateMsg(err.message));
+    api(`/orders/${id}/rate`, {dish, stars})
+        .then(forgetMe, (err) => setRateMsg(err.message));
   };
   const again = () => {
     for (const l of order.items) change(l.id, l.qty);

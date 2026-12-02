@@ -1,6 +1,6 @@
 import {useState} from "react";
 import {Link} from "react-router-dom";
-import {api, hasAccount, money, useLoad} from "../api";
+import {api, loadMe, money, useLoad} from "../api";
 import KeyCard from "../components/KeyCard";
 import {PAID, STATUS, itemsText} from "../orderStatus";
 import {Arrow, Plate} from "../components/icons";
@@ -41,7 +41,7 @@ function OrderRow({o}) {
 export default function MyOrders() {
   const [reload, setReload] = useState(0);
   const {data, error} = useLoad(
-    () => hasAccount() ? api("/me") : Promise.resolve(null), [reload]);
+    () => loadMe(true), [reload]);
   const [newKey, setNewKey] = useState("");
   const [typed, setTyped] = useState("");
   const [msg, setMsg] = useState("");

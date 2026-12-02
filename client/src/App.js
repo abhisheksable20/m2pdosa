@@ -1,7 +1,8 @@
-import {lazy, Suspense} from "react";
-import {Route, Routes} from "react-router-dom";
+import {lazy, Suspense, useEffect} from "react";
+import {Route, Routes, useLocation} from "react-router-dom";
 import {CartProvider} from "./cart";
 import Header from "./components/Header";
+import Footer from "./components/Footer";
 import Home from "./pages/Home";
 import Menu from "./pages/Menu";
 
@@ -12,11 +13,14 @@ const Order = lazy(() => import("./pages/Order"));
 const MyOrders = lazy(() => import("./pages/MyOrders"));
 const Recover = lazy(() => import("./pages/Recover"));
 const FeedMe = lazy(() => import("./pages/FeedMe"));
+const Info = lazy(() => import("./pages/Info"));
 const AdminApp = lazy(() => import("./admin/AdminApp"));
 
 const loading = <main className="wrap"><p>Loading…</p></main>;
 
 function Shop() {
+  const {pathname} = useLocation();
+  useEffect(() => window.scrollTo(0, 0), [pathname]); // new page starts at the top
   return (
     <CartProvider>
       <Header />
@@ -29,9 +33,12 @@ function Shop() {
           <Route path="my-orders" element={<MyOrders />} />
           <Route path="recover" element={<Recover />} />
           <Route path="feed-me" element={<FeedMe />} />
+          {["about", "contact", "terms", "privacy"].map((p) => (
+            <Route key={p} path={p} element={<Info page={p} />} />))}
           <Route path="*" element={<Home />} />
         </Routes>
       </Suspense>
+      <Footer />
     </CartProvider>
   );
 }

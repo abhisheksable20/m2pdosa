@@ -84,8 +84,10 @@ export default function Order() {
       if (document.hidden) return;
       api(`/orders/${id}`).then((o) => {
         setOrder(o);
+        // The countdown runs only while the food is on the tawa.
         const end = Date.now() + (o.waitMin || 0) * 60000;
-        setEta((e) => !o.active ? null : !e ? {start: Date.now(), end} :
+        setEta((e) => o.status !== "preparing" ? null :
+          !e ? {start: Math.min(o.preparingAt || Date.now(), Date.now()), end} :
           end < e.end || end > e.end + 60000 ? {...e, end} : e);
         active = o.active;
         if (active) timer = setTimeout(load, POLL_MS);
@@ -129,7 +131,7 @@ export default function Order() {
     for (const l of order.items) change(l.id, l.qty);
     navigate("/checkout");
   };
-  const cooking = order.active && ["pending", "preparing"].includes(order.status);
+  const cooking = order.active && order.status === "preparing";
   const left = eta ? Math.max(0, eta.end - now) : 0;
   const done = eta && eta.end > eta.start ?
     Math.min(1, Math.max(0, (now - eta.start) / (eta.end - eta.start))) : 1;
@@ -197,18 +199,29 @@ export default function Order() {
         </KeyCard>
       )}
 
-      {cooking && (
+      {order.status === "pending" && order.active && (
+        <section className="eta-card" aria-label="Your place in line">
+          <span className="eta-ring" style={{"--done": "0%"}}>
+            <span><b>{order.ahead || "Next"}</b>
+              <small>{order.ahead ? "ahead of you" : "in line"}</small></span>
+          </span>
+          <p>
+            <b>Waiting for the kitchen</b>
+            {`Your timer starts when your food goes on the tawa. Expected wait about ${order.waitMin} min.`}
+            {order.jumped > 0 && ` ⚡ Priority put you ahead of ${order.jumped} other${order.jumped > 1 ? "s" : ""}.`}
+          </p>
+        </section>
+      )}
+
+      {eta && cooking && (
         <section className="eta-card" aria-label="Time left">
           <span className="eta-ring" style={{"--done": `${Math.round(done * 100)}%`}}>
             <span role="timer"><b>{left ? clock : "0:00"}</b>
               <small>{left ? "min left" : "any moment"}</small></span>
           </span>
           <p>
-            <b>{!left ? "Almost ready" : order.status === "pending" ?
-              `Ready in about ${mins} min` : "Your food is on the tawa"}</b>
-            {order.ahead ? `${order.ahead} order${order.ahead > 1 ? "s" : ""} ahead of yours.`
-              : "You're next in line."}
-            {order.jumped > 0 && ` ⚡ Priority put you ahead of ${order.jumped} other${order.jumped > 1 ? "s" : ""}.`}
+            <b>{left ? `Ready in about ${mins} min` : "Almost ready"}</b>
+            Your food is on the tawa.
           </p>
         </section>
       )}

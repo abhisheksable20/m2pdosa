@@ -567,6 +567,12 @@ h2.co-title, .co-title h2 { display: flex; align-items: center; justify-content:
   display: flex; flex-direction: column; gap: 14px; }
 .pay-card h2 { font-size: 20px; font-weight: 800; }
 .pay-amount { font: 800 30px var(--display); }
+.btn-pay { background: var(--plum-dark); color: #fff; border-color: var(--plum-dark); min-height: 54px; font-size: 17px; }
+.btn-pay:disabled { opacity: 0.75; }
+.pay-apps { margin-top: -6px; font-size: 13px; text-align: center; }
+.pay-msg { padding: 10px 12px; border-radius: 12px; background: #fff; font-size: 14px; font-weight: 600; }
+.pay-or { display: flex; align-items: center; gap: 10px; font-size: 13px; font-weight: 700; }
+.pay-or::before, .pay-or::after { content: ""; flex: 1; border-top: 1.5px solid rgb(36 26 40 / 0.35); }
 .numbered { margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 10px; }
 .numbered li { display: flex; gap: 10px; align-items: center; }
 .numbered span { flex: none; width: 28px; height: 28px; display: grid; place-items: center;
@@ -827,6 +833,7 @@ h2.co-title, .co-title h2 { display: flex; align-items: center; justify-content:
 .ticket-tags { display: flex; flex-wrap: wrap; gap: 6px; }
 .ticket-tags .tag { font-size: 11px; }
 .tag-soft { background: var(--plum-tint); color: var(--plum); }
+.tag-green { background: #DDF3E2; color: #146C2E; }
 .ticket-who { font-size: 13px; color: var(--muted); }
 .ticket-items { margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 4px;
   font-size: 15px; }

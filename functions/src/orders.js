@@ -5,6 +5,7 @@ const {newSession, setCookie} = require("./session");
 const {newKey} = require("./recovery");
 const {catalog, activeOrders, clearQueue, finalPrice, waitMinutes, hungryFee} =
   require("./catalog");
+const paytm = require("./paytm");
 
 const PAID = ["preparing", "ready", "served"];
 const ORDER_ID = /^[-\w]{20}$/;
@@ -120,7 +121,11 @@ const get = async (req, res) => {
   const i = queue.findIndex((q) => q.id === id);
   const o = i >= 0 ? queue[i] : (await db.ref(`orders/${id}`).get()).val();
   if (!o || o.uid !== req.uid) return notFound();
-  const {uid, id: _, ...order} = o; // eslint-disable-line no-unused-vars
+  // Waiting on an online payment: ask Paytm, then answer with the new state.
+  if (await paytm.recheck(id, o)) return get(req, res);
+  // eslint-disable-next-line no-unused-vars
+  const {uid, id: _, paytm: __, ...order} = o;
+  if (o.status === "accepted") order.payOnline = paytm.enabled;
   if (o.active) {
     const upToMine = i < 0 ? [...queue, o] : queue.slice(0, i + 1);
     order.ahead = upToMine.length - 1;

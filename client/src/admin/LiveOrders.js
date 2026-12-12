@@ -97,7 +97,8 @@ export default function LiveOrders() {
                       <span className="tag">
                         {o.mode === "take" ? "Takeaway" : o.table ? `Table ${o.table}` : "Dine-in"}
                       </span>
-                      <span className="tag tag-soft">{o.pay === "upi" ? "UPI" : "Cash"}</span>
+                      {o.paidOnline ? <span className="tag tag-green">✓ Paid online</span>
+                        : <span className="tag tag-soft">{o.pay === "upi" ? "UPI" : "Cash"}</span>}
                     </div>
                     <p className="ticket-who">{o.name}{o.phone && ` · ${o.phone}`}</p>
                     <ul className="ticket-items">

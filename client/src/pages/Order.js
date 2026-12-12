@@ -15,7 +15,7 @@ const PAY = {upi: "UPI", cash: "Cash"};
 
 const headline = (o) => ({
   pending: ["Order sent!", "Waiting for the kitchen to accept it."],
-  accepted: ["Accepted! Now pay to start", "The kitchen has your order. Pay at the counter and it goes on the tawa."],
+  accepted: ["Accepted! Now pay to start", `The kitchen has your order. Pay ${o.payOnline ? "here or " : ""}at the counter and it goes on the tawa.`],
   preparing: ["On the tawa", "Paid, thank you. Your food is cooking."],
   ready: ["Ready!", o.mode === "dine" ? "It's on its way to your table." : "Please collect it from the counter."],
   served: ["Served. Enjoy!", `Thanks for eating with us, ${o.name}.`],
@@ -24,6 +24,20 @@ const headline = (o) => ({
 
 const when = (t) => new Date(t).toLocaleString("en-IN",
   {weekday: "short", hour: "numeric", minute: "2-digit"});
+
+// Paytm's checkout script, loaded only when someone pays.
+const loadPaytm = (host, mid) => new Promise((resolve, reject) => {
+  const ready = () => window.Paytm.CheckoutJS.onLoad(resolve);
+  if (window.Paytm?.CheckoutJS) return ready();
+  const s = document.createElement("script");
+  s.src = `${host}/merchantpgpui/checkoutjs/merchants/${mid}.js`;
+  s.onload = ready;
+  s.onerror = () => {
+    s.remove();
+    reject(new Error("Couldn't open UPI payment. Check your internet and try again."));
+  };
+  document.body.appendChild(s);
+});
 
 // Side-view train that sits at the current stop.
 const Train = () => (
@@ -69,6 +83,9 @@ export default function Order() {
   const [now, setNow] = useState(Date.now());
   const [error, setError] = useState("");
   const [rateMsg, setRateMsg] = useState("");
+  const [paying, setPaying] = useState(false);
+  const [payMsg, setPayMsg] = useState("");
+  const [refresh, setRefresh] = useState(0);
 
   useEffect(() => {
     if (state?.recoveryKey) navigate(pathname, {replace: true, state: null});
@@ -100,7 +117,7 @@ export default function Order() {
       clearTimeout(timer);
       document.removeEventListener("visibilitychange", onShow);
     };
-  }, [id]);
+  }, [id, refresh]);
 
   const ticking = !!eta;
   useEffect(() => {
@@ -126,6 +143,39 @@ export default function Order() {
     setRateMsg("");
     api(`/orders/${id}/rate`, {dish, stars})
         .then(forgetMe, (err) => setRateMsg(err.message));
+  };
+  // Opens Paytm's window for the exact amount; the server then checks with
+  // Paytm that the money arrived before the order goes on the tawa.
+  const payNow = async () => {
+    setPaying(true);
+    setPayMsg("");
+    const check = () => {
+      window.Paytm.CheckoutJS.close();
+      api(`/orders/${id}/pay/check`, {}).then(({paid}) => {
+        if (!paid) setPayMsg("Payment not received yet. If money left your account, this page updates in a minute.");
+      }, (err) => setPayMsg(err.message)).finally(() => {
+        setPaying(false);
+        setRefresh((n) => n + 1);
+      });
+    };
+    try {
+      const p = await api(`/orders/${id}/pay`, {});
+      await loadPaytm(p.host, p.mid);
+      await window.Paytm.CheckoutJS.init({
+        root: "",
+        flow: "DEFAULT",
+        data: {orderId: p.orderId, token: p.token, tokenType: "TXN_TOKEN", amount: p.amount},
+        merchant: {redirect: false},
+        handler: {
+          transactionStatus: check,
+          notifyMerchant: (event) => event === "APP_CLOSED" && check(),
+        },
+      });
+      window.Paytm.CheckoutJS.invoke();
+    } catch (err) {
+      setPayMsg(err.message || "Couldn't open UPI payment. Please pay at the counter.");
+      setPaying(false);
+    }
   };
   const again = () => {
     for (const l of order.items) change(l.id, l.qty);
@@ -184,9 +234,17 @@ export default function Order() {
             <h2 id="pay-h">Pay to start cooking</h2>
             <b className="pay-amount">{money(order.total)}</b>
           </div>
+          {order.payOnline && <>
+            <button className="btn btn-pay block" onClick={payNow} disabled={paying}>
+              {paying ? "Waiting for payment…" : `Pay ${money(order.total)} with UPI`}
+            </button>
+            <p className="pay-apps">Google Pay, PhonePe, Paytm or any UPI app. It goes on the tawa as soon as it's paid.</p>
+            {payMsg && <p className="pay-msg" role="alert">{payMsg}</p>}
+            <p className="pay-or"><span>or pay at the counter</span></p>
+          </>}
           <ol className="numbered">
             <li><span>1</span><p>Go to the counter and say <b>token {order.token}</b></p></li>
-            <li><span>2</span><p>Pay by <b>{PAY[order.pay]}</b>, as you chose</p></li>
+            <li><span>2</span><p>Pay by <b>{order.payOnline ? "cash or UPI" : PAY[order.pay]}</b>{!order.payOnline && ", as you chose"}</p></li>
             <li><span>3</span><p>Your food goes straight on the tawa</p></li>
           </ol>
         </section>
@@ -252,7 +310,7 @@ export default function Order() {
           <p className="row between"><span>⚡ I'm Hungry</span><span>{money(order.hungryFee)}</span></p>
         )}
         <p className="row between total">
-          <span>Total · {PAY[order.pay]}</span><span>{money(order.total)}</span>
+          <span>Total · {order.paidOnline ? "Paid online ✓" : PAY[order.pay]}</span><span>{money(order.total)}</span>
         </p>
       </section>
       {order.active && <p className="muted small center">This page updates on its own.</p>}

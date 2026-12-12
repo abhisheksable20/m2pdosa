@@ -77,7 +77,8 @@ export default function Payments() {
                   : <>{o.name} <span className="tag tag-soft">Counter</span></>}</td>
                 <td>{itemsText(o.items)}</td>
                 <td className="num">{money(amount(o))}</td>
-                <td>{o.pay === "upi" ? "UPI" : "Cash"}</td>
+                <td>{o.pay === "upi" ? "UPI" : "Cash"}
+                  {o.paidOnline && <> <span className="tag tag-green">Online</span></>}</td>
                 <td>{STATUS[o.status]}</td>
               </tr>
             ))}

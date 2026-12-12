@@ -9,7 +9,9 @@ const {clearQueue} = require("./catalog");
 const {recordSale} = require("./sales");
 
 const merchantKey = defineSecret("PAYTM_MERCHANT_KEY");
-const MID = process.env.PAYTM_MID || "";
+// Paytm for Business Merchant ID (not secret). PAYTM_ENV=stage in
+// functions/.env switches to Paytm's test system with test keys.
+const MID = process.env.PAYTM_MID || "MUMBAI58507059486729";
 const HOST = process.env.PAYTM_ENV === "stage" ?
   "https://securestage.paytmpayments.com" :
   "https://secure.paytmpayments.com";

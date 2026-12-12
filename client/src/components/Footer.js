@@ -63,7 +63,7 @@ export default function Footer() {
           <div className="foot-brand">
             <Link to="/" className="foot-logo">
               <img src="/logo.png" alt="" width="52" height="52" loading="lazy" />
-              <span>{SITE.name}<small>Dosa · Uttapam · Frankie</small></span>
+              <span>{SITE.name}<small>Fusion Dosa's & Frankie's</small></span>
             </Link>
             <p className="foot-tag">{SITE.tagline}</p>
             {actions.length > 0 && (

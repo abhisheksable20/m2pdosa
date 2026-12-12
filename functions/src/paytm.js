@@ -23,17 +23,25 @@ const TOKEN_MS = 15 * 60 * 1000; // A payment window stays open this long.
 // Paytm checks a signature of the exact JSON text of the body, so sign the
 // string that is sent.
 const call = async (path, body) => {
+  const key = (merchantKey.value() || "").trim();
+  if (key.length !== 16) {
+    throw new Error(`PAYTM_MERCHANT_KEY should be 16 characters, it is ` +
+      `${key.length}. Set it again with firebase functions:secrets:set.`);
+  }
   const text = JSON.stringify(body);
-  const signature = await PaytmChecksum.generateSignature(text,
-      merchantKey.value());
+  const signature = await PaytmChecksum.generateSignature(text, key);
   const res = await fetch(`${HOST}${path}`, {
     method: "POST",
     headers: {"Content-Type": "application/json"},
     body: `{"body":${text},"head":{"signature":"${signature}"}}`,
     signal: AbortSignal.timeout(10000),
   });
-  if (!res.ok) throw new Error(`Paytm ${path} answered ${res.status}`);
-  return (await res.json()).body || {};
+  const reply = await res.text();
+  if (!res.ok) {
+    throw new Error(`Paytm ${path} answered ${res.status}: ` +
+      reply.slice(0, 300));
+  }
+  return JSON.parse(reply).body || {};
 };
 
 // Paytm order ids are "<our order id>_<try>": a new one for each try.
@@ -101,6 +109,8 @@ const start = async (req, res) => {
   const host = /^[a-z0-9.-]+(:\d+)?$/i.test(req.get("x-forwarded-host")) ?
     req.get("x-forwarded-host") : req.hostname;
   const amount = o.total.toFixed(2);
+  const failed = () => res.status(502).json({error: "Online payment isn't " +
+    "working right now. Please pay at the counter."});
   const r = await call(`/theia/api/v1/initiateTransaction?mid=${MID}` +
       `&orderId=${orderId}`, {
     requestType: "Payment",
@@ -111,11 +121,14 @@ const start = async (req, res) => {
     txnAmount: {value: amount, currency: "INR"},
     userInfo: {custId: req.uid},
     enablePaymentMode: [{mode: "UPI"}],
+  }).catch((err) => {
+    logger.error("Paytm payment couldn't start", err);
+    return null;
   });
+  if (!r) return failed();
   if (r.resultInfo?.resultStatus !== "S" || !r.txnToken) {
     logger.error("Paytm didn't start the payment", r.resultInfo);
-    return res.status(502).json({error: "Online payment isn't working " +
-      "right now. Please pay at the counter."});
+    return failed();
   }
   res.json({mid: MID, host: HOST, orderId, token: r.txnToken, amount});
 };
@@ -127,7 +140,10 @@ const check = async (req, res) => {
   if (!o || o.uid !== req.uid) {
     return res.status(404).json({error: "Order not found"});
   }
-  res.json({paid: await confirm(id)});
+  res.json({paid: await confirm(id).catch((err) => {
+    logger.error("Paytm status check failed", err);
+    return false;
+  })});
 };
 
 // Called by GET /orders/:id while a customer waits, so a payment is noticed

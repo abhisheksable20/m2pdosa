@@ -21,10 +21,9 @@ const TERMS = [
     an exact time.`],
   ["Wait times", `Wait times and token positions are estimates and can change when the
     kitchen is busy.`],
-  ["Cancellations and refunds", `You can cancel before you pay by telling our staff. Once
-    cooking has started, an order can't be cancelled. If we can't serve an order you've paid
-    for, we refund the full amount by the same method or in cash. If something is wrong with
-    your food, tell us at the counter straight away.`],
+  ["Cancellations and refunds", `You can cancel before cooking starts. If we can't serve an
+    order you've paid for, you get the full amount back. Our Refund & cancellation policy
+    has the details.`],
   ["Food and allergies", `Our kitchen is pure vegetarian, but dishes may contain dairy, nuts,
     gluten, soy or other allergens. If you have an allergy, tell our staff before ordering.`],
   ["Ratings", `Ratings should be honest and about dishes you've had. We may remove abusive
@@ -98,6 +97,26 @@ const Ask = ({title, text, to, label}) => (
   </Link>
 );
 
+const REFUNDS = [
+  ["Before you pay", `An order isn't charged until our kitchen accepts it and you pay. Until
+    then you can cancel at no cost: just tell our staff at the counter.`],
+  ["After you pay, before cooking", `If our kitchen hasn't started your food yet, ask our
+    staff to cancel it and we'll refund the full amount.`],
+  ["Once cooking has started", `Every dish is made fresh for you, so an order can't be
+    cancelled once it's on the tawa.`],
+  ["If we can't serve you", `If a dish runs out or we can't complete your order for any
+    reason, we refund what you paid for it in full.`],
+  ["Wrong or unsatisfactory food", `If you get the wrong dish or something isn't right, tell
+    us at the counter straight away. We'll remake it, or refund it if we can't.`],
+  ["I'm Hungry fee", `The priority fee is refunded together with the order if we cancel or
+    can't serve it. It isn't refunded because the food took longer than estimated, as wait
+    times are estimates.`],
+  ["How refunds are paid", `Cash payments are refunded in cash at the counter. UPI and other
+    online payments go back to the same account you paid from, usually within 5 to 7 working
+    days depending on your bank.`],
+  ["Questions about a refund", `Show your token number at the counter, or ${reachUs}.`],
+];
+
 const LEGAL = {
   terms: {title: "Terms & conditions", sections: TERMS,
     intro: "The simple rules for ordering from your table.",
@@ -107,6 +126,10 @@ const LEGAL = {
     intro: "What we know about you, and why. Short and plain.",
     short: ["No ads or tracking cookies", "We never sell your data",
       "Ask us any time to delete it"]},
+  refunds: {title: "Refund & cancellation policy", sections: REFUNDS,
+    intro: "When you can cancel, and how you get your money back.",
+    short: ["Free to cancel before cooking starts", "Full refund if we can't serve you",
+      "UPI refunds go back to your account"]},
 };
 
 function Legal({page}) {

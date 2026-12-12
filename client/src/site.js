@@ -14,7 +14,7 @@ export const SITE = {
     Facebook: "",
     YouTube: "",
   },
-  legalUpdated: "2 December 2026",
+  legalUpdated: "12 December 2026",
 };
 
 export const tel = (n) => `tel:+91${n}`;

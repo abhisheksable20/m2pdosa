@@ -34,7 +34,7 @@ function Shop() {
           <Route path="my-orders" element={<MyOrders />} />
           <Route path="recover" element={<Recover />} />
           <Route path="feed-me" element={<FeedMe />} />
-          {["about", "contact", "terms", "privacy"].map((p) => (
+          {["about", "contact", "terms", "privacy", "refunds"].map((p) => (
             <Route key={p} path={p} element={<Info page={p} />} />))}
           <Route path="*" element={<Home />} />
         </Routes>

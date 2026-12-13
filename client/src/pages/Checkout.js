@@ -28,7 +28,7 @@ export default function Checkout() {
   const [error, setError] = useState("");
 
   const set = (k) => (e) => setForm({...form, [k]: e.target.value});
-  const {lines, total} = cartLines(cart, menu?.items || []);
+  const {lines, dropped, total} = cartLines(cart, menu?.items || []);
   const count = lines.reduce((n, l) => n + l.qty, 0);
   // This cart's cook time, on top of the orders already in the queue.
   const cookMin = lines.reduce((n, l) => n + l.qty * l.prepMin, 0);
@@ -107,6 +107,13 @@ export default function Checkout() {
                   onClick={() => change(l.key, -l.qty)}><Trash /></button>
               </div>
             ))}
+            {dropped.length > 0 && (
+              <p className="error" role="alert">
+                Taken out of your basket: {dropped.map((l) => `${l.name}${l.jain ? " (Jain)" : ""}`).join(", ")}.{" "}
+                {dropped.length === 1 ? "It isn't" : "They aren't"} available that way right now.{" "}
+                <button type="button" className="link" onClick={() => dropped.forEach((l) => change(l.key, -l.qty))}>OK</button>
+              </p>
+            )}
             <Link to="/menu" className="see-all">Add more dishes <Arrow /></Link>
           </section>
 

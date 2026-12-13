@@ -53,8 +53,9 @@ const confirm = async (id) => {
   const ref = db.ref(`orders/${id}`);
   const o = (await ref.get()).val();
   if (!o || o.paidOnline) return !!o?.paidOnline;
-  const tries = Object.keys(o.paytm || {}).sort().reverse();
-  for (const orderId of tries) {
+  // Newest try first.
+  const tries = Object.entries(o.paytm || {}).sort((a, b) => b[1] - a[1]);
+  for (const [orderId] of tries) {
     const r = await call("/merchant-status/api/v1/getPaymentStatus",
         {mid: MID, orderId});
     if (r.resultInfo?.resultStatus !== "TXN_SUCCESS") continue;
@@ -70,11 +71,14 @@ const confirm = async (id) => {
       if (cur.paidOnline) return; // Abort: already recorded.
       cur.paidOnline = paid;
       // Paid before the kitchen moved it on: start cooking now. If it was
-      // already rejected or paid at the counter, staff will see the tag.
+      // already rejected or paid at the counter, the money is owed back:
+      // the customer and staff both see a refund note.
       started = cur.status === "accepted";
       if (started) {
         Object.assign(cur, {status: "preparing", preparingAt: paid.at,
           pay: "upi"});
+      } else {
+        cur.refundDue = true;
       }
       return cur;
     });
@@ -99,18 +103,25 @@ const start = async (req, res) => {
     return res.status(409)
         .json({error: "This order can't be paid online right now."});
   }
-  const tries = Object.keys(o.paytm || {});
-  if (tries.length >= MAX_TRIES) {
+  if (Object.keys(o.paytm || {}).length >= MAX_TRIES) {
     return res.status(429).json({error: "Please pay at the counter."});
   }
-  const orderId = `${id}_${tries.length + 1}`;
+  // A new Paytm order id for every try, even two taps at once.
+  const n = (await db.ref(`orders/${id}/payTries`)
+      .transaction((t) => (t || 0) + 1)).snapshot.val();
+  const orderId = `${id}_${n}`;
+  const tryRef = db.ref(`orders/${id}/paytm/${orderId}`);
   // Saved first, so a payment on this try is always looked for.
-  await db.ref(`orders/${id}/paytm/${orderId}`).set(Date.now());
+  await tryRef.set(Date.now());
   const host = /^[a-z0-9.-]+(:\d+)?$/i.test(req.get("x-forwarded-host")) ?
     req.get("x-forwarded-host") : req.hostname;
   const amount = o.total.toFixed(2);
-  const failed = () => res.status(502).json({error: "Online payment isn't " +
-    "working right now. Please pay at the counter."});
+  // A try Paytm never opened doesn't count towards the limit.
+  const failed = async () => {
+    await tryRef.remove();
+    res.status(502).json({error: "Online payment isn't " +
+      "working right now. Please pay at the counter."});
+  };
   const r = await call(`/theia/api/v1/initiateTransaction?mid=${MID}` +
       `&orderId=${orderId}`, {
     requestType: "Payment",

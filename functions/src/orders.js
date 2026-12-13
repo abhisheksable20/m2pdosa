@@ -127,12 +127,14 @@ const get = async (req, res) => {
   if (!ORDER_ID.test(id)) return notFound();
   const [{settings}, queue] = await Promise.all([catalog(), activeOrders()]);
   const i = queue.findIndex((q) => q.id === id);
-  const o = i >= 0 ? queue[i] : (await db.ref(`orders/${id}`).get()).val();
+  // Around an online payment the cached copy may be out of date.
+  const o = i >= 0 && queue[i].status !== "accepted" ? queue[i] :
+    (await db.ref(`orders/${id}`).get()).val();
   if (!o || o.uid !== req.uid) return notFound();
   // Waiting on an online payment: ask Paytm, then answer with the new state.
   if (await paytm.recheck(id, o)) return get(req, res);
   // eslint-disable-next-line no-unused-vars
-  const {uid, id: _, paytm: __, ...order} = o;
+  const {uid, id: _, paytm: __, payTries: ___, ...order} = o;
   if (o.status === "accepted") order.payOnline = paytm.enabled;
   if (o.active) {
     const upToMine = i < 0 ? [...queue, o] : queue.slice(0, i + 1);
@@ -157,7 +159,8 @@ const me = async (req, res) => {
   ]);
   const orders = [];
   snap.forEach((s) => {
-    const {uid, ...o} = s.val(); // eslint-disable-line no-unused-vars
+    // eslint-disable-next-line no-unused-vars
+    const {uid, paytm, payTries, ...o} = s.val();
     orders.push({id: s.key, ...o});
   });
   orders.sort((a, b) => b.createdAt - a.createdAt);

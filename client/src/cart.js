@@ -65,15 +65,17 @@ export function useDish(item) {
   };
 }
 
-// Cart lines joined with menu data; unknown, sold-out or no-longer-Jain
-// dishes are skipped.
+// Cart lines joined with menu data. Sold-out or no-longer-Jain dishes go in
+// `dropped` (unknown ones are just skipped) so the basket can say so.
 export function cartLines(cart, items) {
   const byId = new Map(items.map((i) => [i.id, i]));
-  const lines = Object.entries(cart)
-    .map(([key, qty]) => {
-      const {id, jain} = fromKey(key);
-      return {...byId.get(id), key, jain, qty};
-    })
-    .filter((l) => l.available && (!l.jain || byId.get(l.id).jain));
-  return {lines, total: lines.reduce((n, l) => n + l.qty * l.finalPrice, 0)};
+  const all = Object.entries(cart).flatMap(([key, qty]) => {
+    const {id, jain} = fromKey(key);
+    const item = byId.get(id);
+    return item ? [{...item, key, jain, qty}] : [];
+  });
+  const ok = (l) => l.available && (!l.jain || byId.get(l.id).jain);
+  const lines = all.filter(ok);
+  return {lines, dropped: all.filter((l) => !ok(l)),
+    total: lines.reduce((n, l) => n + l.qty * l.finalPrice, 0)};
 }

@@ -28,14 +28,22 @@ const when = (t) => new Date(t).toLocaleString("en-IN",
 
 // Paytm's checkout script, loaded only when someone pays.
 const loadPaytm = (host, mid) => new Promise((resolve, reject) => {
-  const ready = () => window.Paytm.CheckoutJS.onLoad(resolve);
+  const fail = () => reject(new Error("Couldn't open UPI payment. Check your internet and try again."));
+  const timer = setTimeout(fail, 20000);
+  const ready = () => {
+    if (!window.Paytm?.CheckoutJS) return fail();
+    window.Paytm.CheckoutJS.onLoad(() => {
+      clearTimeout(timer);
+      resolve();
+    });
+  };
   if (window.Paytm?.CheckoutJS) return ready();
   const s = document.createElement("script");
   s.src = `${host}/merchantpgpui/checkoutjs/merchants/${mid}.js`;
   s.onload = ready;
   s.onerror = () => {
     s.remove();
-    reject(new Error("Couldn't open UPI payment. Check your internet and try again."));
+    fail();
   };
   document.body.appendChild(s);
 });
@@ -315,6 +323,13 @@ export default function Order() {
           <span>Total · {order.paidOnline ? "Paid online ✓" : PAY[order.pay]}</span><span>{money(order.total)}</span>
         </p>
       </section>
+      {order.refundDue && (
+        <p className="error" role="alert">
+          Your online payment of {money(order.total)} came through after this order was
+          {order.status === "rejected" ? " cancelled" : " paid at the counter"}. Please show
+          this page at the counter and we'll refund you.
+        </p>
+      )}
       {order.active && <p className="muted small center">This page updates on its own.</p>}
       <Link to="/menu" className="see-all track-more">Order something more <Arrow /></Link>
     </main>

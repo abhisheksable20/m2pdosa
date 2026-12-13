@@ -3,10 +3,11 @@ import {money} from "../api";
 import {adminApi} from "./firebase";
 import PageHead from "./ui";
 import {Spinner} from "../components/Skeleton";
+import {JAIN_RULE, JainTag} from "../components/Jain";
 
 const NUMBERS = ["price", "discount", "prepMin", "serves"];
 const BLANK = {name: "", category: "", price: null, discount: 0, prepMin: 5,
-  serves: 1, available: true, img: ""};
+  serves: 1, available: true, jain: false, img: ""};
 
 // One dish: edits in place, or creates a new dish when there's no id.
 function DishForm({id, dish, sectionOff, onSaved}) {
@@ -60,6 +61,11 @@ function DishForm({id, dish, sectionOff, onSaved}) {
       <label className="wide"><span>Photo URL <span className="muted">(optional)</span></span>
         <input placeholder="/dishes/masala-dosa.jpg" value={f.img || ""}
           onChange={set("img")} /></label>
+      <label className="switch-row wide jain-row">
+        <span><b>Can be made Jain</b>
+          <small className="muted">Customers can pick Regular or Jain ({JAIN_RULE.toLowerCase()}). Same price.</small></span>
+        <input type="checkbox" role="switch" className="switch" checked={f.jain} onChange={set("jain")} />
+      </label>
       <div className="dish-foot-row">
         <label className="check">
           <input type="checkbox" checked={f.available} onChange={set("available")} />
@@ -154,6 +160,7 @@ export default function MenuAdmin() {
           <summary className="row between">
             <b>{d.name}</b>
             <span className="row-tight small">
+              {d.jain && <JainTag text="Jain" />}
               {d.discount > 0 && <span className="tag">{d.discount}% off</span>}
               {d.available === false && <span className="tag tag-red">Off the menu</span>}
               <b>{d.price ? money(d.price) : "No price"}</b>

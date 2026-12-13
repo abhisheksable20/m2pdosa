@@ -6,6 +6,7 @@ import DishRow from "../components/DishRow";
 import DishSheet from "../components/DishSheet";
 import {Arrow, Sparkle} from "../components/icons";
 import {Skeleton} from "../components/Skeleton";
+import {JainSwitch} from "../components/Jain";
 
 const BEST = "Best sellers";
 const sectionId = (name) => `s-${name.toLowerCase().replace(/[^a-z0-9]+/g, "-")}`;
@@ -14,14 +15,18 @@ export default function Menu() {
   const {data, error} = useLoad(loadMenu);
   const kitchen = useLoad(() => api("/kitchen")).data;
   const mine = useLoad(loadMe).data;
-  const {cart} = useCart();
+  const {cart, jainMode} = useCart();
   const [params] = useSearchParams();
   const [query, setQuery] = useState("");
   const [active, setActive] = useState("");
   const [open, setOpen] = useState(null);
   const chips = useRef(null);
 
-  const items = useMemo(() => data?.items || [], [data]);
+  const all = useMemo(() => data?.items || [], [data]);
+  const hasJain = all.some((i) => i.jain);
+  // Jain food on: only dishes that can be made Jain.
+  const items = useMemo(() => jainMode ? all.filter((i) => i.jain) : all,
+    [all, jainMode]);
   const best = useMemo(() => new Set(data?.bestIds), [data]);
   // Best sellers first, then every section in menu order.
   const sections = useMemo(() => {
@@ -32,7 +37,7 @@ export default function Menu() {
 
   const q = query.trim().toLowerCase();
   const found = q && items.filter((i) => i.name.toLowerCase().includes(q));
-  const {lines, total} = cartLines(cart, items);
+  const {lines, total} = cartLines(cart, all);
   const count = lines.reduce((n, l) => n + l.qty, 0);
   const cookMin = lines.reduce((n, l) => n + l.qty * l.prepMin, 0);
 
@@ -55,7 +60,7 @@ export default function Menu() {
 
   const row = (i, inBest) => (
     <DishRow key={i.id} item={i} best={!inBest && best.has(i.id)}
-      onOpen={() => setOpen(i)} />
+      onOpen={(quick) => setOpen({item: i, quick})} />
   );
 
   return (
@@ -68,6 +73,7 @@ export default function Menu() {
       <input type="search" className="search" placeholder="Search dosa, frankie, uttapam…"
         aria-label="Search the menu" value={query} onChange={(e) => setQuery(e.target.value)} />
 
+      {(hasJain || jainMode) && <JainSwitch count={jainMode ? items.length : undefined} />}
       <Link to="/feed-me" className="feed-link"><Sparkle size={18} /> Can't decide? Feed me</Link>
       {!q && (
         <nav className="chips menu-chips" aria-label="Sections" ref={chips}>
@@ -92,7 +98,7 @@ export default function Menu() {
           aria-labelledby={`${sectionId(name)}-h`}>
           <div className="section-head">
             <h2 id={`${sectionId(name)}-h`}>{name}</h2>
-            <span className="muted small">{list.length} dishes</span>
+            <span className="muted small">{list.length} dish{list.length === 1 ? "" : "es"}</span>
           </div>
           {list.map((i) => row(i, name === BEST))}
         </section>
@@ -108,8 +114,8 @@ export default function Menu() {
         </Link>
       )}
       {open && (
-        <DishSheet item={open} best={best.has(open.id)}
-          myStars={mine?.ratings?.[open.id]} onClose={() => setOpen(null)} />
+        <DishSheet item={open.item} quick={open.quick} best={best.has(open.item.id)}
+          myStars={mine?.ratings?.[open.item.id]} onClose={() => setOpen(null)} />
       )}
     </main>
   );

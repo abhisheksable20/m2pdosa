@@ -92,6 +92,9 @@ export default function LiveOrders() {
                       <span className={`age ${urgent(o) ? "late" : ""}`}>{minutesAgo(o.createdAt)} min</span>
                     </div>
                     <div className="ticket-tags">
+                      {o.items.some((i) => i.jain) && (
+                        <span className="tag tag-jain">JAIN ×{o.items.reduce((n, i) => n + (i.jain ? i.qty : 0), 0)}</span>
+                      )}
                       {o.hungry && <span className="tag tag-red">⚡ I'm Hungry</span>}
                       {o.counter && <span className="tag tag-soft">Counter</span>}
                       <span className="tag">
@@ -102,7 +105,11 @@ export default function LiveOrders() {
                     </div>
                     <p className="ticket-who">{o.name}{o.phone && ` · ${o.phone}`}</p>
                     <ul className="ticket-items">
-                      {o.items.map((i) => <li key={i.id}><b>{i.qty}×</b> {i.name}</li>)}
+                      {o.items.map((i) => (
+                        <li key={`${i.id}${i.jain ? ":jain" : ""}`} className={i.jain ? "jain-line" : undefined}>
+                          <b>{i.qty}×</b> {i.name}{i.jain && <span className="jain-mark">JAIN</span>}
+                        </li>
+                      ))}
                     </ul>
                     {o.notes && <p className="note small">{o.notes}</p>}
                     <div className="ticket-row ticket-total"><span>Total</span><b>{money(o.total)}</b></div>

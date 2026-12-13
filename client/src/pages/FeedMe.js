@@ -1,7 +1,8 @@
 import {useEffect, useState} from "react";
 import {Link, useNavigate} from "react-router-dom";
 import {api, money} from "../api";
-import {useCart} from "../cart";
+import {cartKey, useCart} from "../cart";
+import {JainTag} from "../components/Jain";
 import {Arrow, Plate, People, Repeat, Sparkle} from "../components/icons";
 import Stepper from "../components/Stepper";
 
@@ -9,7 +10,7 @@ const BUDGETS = [300, 500, 800, 1200, 2000];
 
 export default function FeedMe() {
   const navigate = useNavigate();
-  const {change} = useCart();
+  const {change, jainMode} = useCart();
   const [budget, setBudget] = useState(500);
   const [people, setPeople] = useState(2);
   const [noCheese, setNoCheese] = useState(false);
@@ -21,15 +22,15 @@ export default function FeedMe() {
   useEffect(() => {
     let live = true;
     setError("");
-    api("/feedme", {budget, people, noCheese, seed}).then(
+    api("/feedme", {budget, people, noCheese, jain: jainMode, seed}).then(
       (p) => live && setPlan(p), (e) => live && setError(e.message));
     return () => {
       live = false;
     };
-  }, [budget, people, noCheese, seed]);
+  }, [budget, people, noCheese, jainMode, seed]);
 
   const addAll = () => {
-    for (const l of plan.lines) change(l.id, l.qty);
+    for (const l of plan.lines) change(cartKey(l.id, jainMode), l.qty);
     navigate("/checkout");
   };
   const short = plan && plan.lines.length > 0 && plan.fed < people;
@@ -88,6 +89,7 @@ export default function FeedMe() {
                 <span className="co-thumb">{l.img ? <img src={l.img} alt="" /> : <Plate size={44} />}</span>
                 <span className="feed-line-text">
                   <b>{l.qty} × {l.name}</b>
+                  {jainMode && <JainTag text="Jain" />}
                   <span className={`why why-${l.kind}`}>{l.why}</span>
                 </span>
                 <b className="co-amount">{money(l.qty * l.price)}</b>

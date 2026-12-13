@@ -19,7 +19,7 @@ const reason = (d, times, best) =>
   best ? ["best", "Best seller"] :
   d.serves > 1 ? ["share", `Serves ${d.serves}`] : ["pick", "Chef's pick"];
 
-// POST /feedme {budget, people, noCheese, seed}: a basket that fits the
+// POST /feedme {budget, people, noCheese, jain, seed}: a basket that fits the
 // budget, one main per person plus sides, built from the customer's own
 // history when they have one and from best sellers and ratings otherwise.
 const feedMe = async (req, res) => {
@@ -55,7 +55,8 @@ const feedMe = async (req, res) => {
   const random = rng(((b.seed | 0) % 1000 + 1) * 7919);
   const dishes = Object.entries(menu)
       .filter(([, m]) => m.available !== false && m.price != null &&
-        !(b.noCheese && /cheese/i.test(m.name)))
+        !(b.noCheese && /cheese/i.test(m.name)) &&
+        !(b.jain === true && m.jain !== true))
       .map(([id, m]) => {
         const d = {id, name: m.name, category: m.category,
           serves: m.serves || 1, price: finalPrice(m, settings),

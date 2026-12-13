@@ -1113,3 +1113,50 @@ h2.co-title, .co-title h2 { display: flex; align-items: center; justify-content:
 @keyframes spin { to { rotate: 360deg; } }
 @media (min-width: 768px) { .skel-hero { height: 300px; } }
 @media (prefers-reduced-motion: reduce) { .bone, .spinner span { animation-duration: 3s; } }
+
+/* Jain option: same dish without onion, garlic, potato or root veg */
+:root { --jain: #1E7A3E; --jain-tint: #E4F3E8; }
+.jain-tag { display: inline-flex; align-items: center; gap: 4px; align-self: flex-start; width: fit-content;
+  padding: 2px 8px; border-radius: 999px; background: var(--jain-tint); color: var(--jain);
+  font: 700 11px/1.5 var(--display); white-space: nowrap; }
+.co-name .jain-tag, .take-line .jain-tag, .feed-line-text .jain-tag { margin: 2px 0; }
+.row .jain-tag, .row-tight .jain-tag { margin-left: 6px; vertical-align: 1px; }
+.jain-switch { display: flex; flex-direction: row; align-items: center; gap: 12px; padding: 12px 14px; cursor: pointer;
+  border: 2px solid var(--line); border-radius: 18px; background: #fff; }
+.jain-switch.on { border-color: var(--jain); background: var(--jain-tint); }
+.jain-switch > span.grow { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.jain-switch b { font: 700 15px var(--display); }
+.jain-switch small, .jain-card small { font-weight: 400; }
+.jain-switch small { font-size: 12.5px; line-height: 1.35; color: var(--muted); }
+.jain-icon { flex: none; width: 40px; height: 40px; display: grid; place-items: center;
+  border-radius: 12px; background: var(--jain-tint); color: var(--jain); }
+.jain-switch.on .jain-icon { background: var(--jain); color: #fff; }
+.jain-switch .switch:checked, .jain-on .switch:checked, .jain-row .switch:checked { background: var(--jain); }
+.jain-choice { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.jain-card { position: relative; display: flex; flex-direction: column; gap: 4px; padding: 14px;
+  border: 2px solid var(--line); border-radius: 18px; background: #fff; cursor: pointer; }
+.jain-card input { position: absolute; top: 12px; right: 12px; width: 22px; height: 22px; margin: 0;
+  accent-color: var(--plum); }
+.jain-card.is-jain { color: var(--ink); }
+.jain-card.is-jain svg { color: var(--jain); }
+.jain-card.is-jain input { accent-color: var(--jain); }
+.jain-card b { font: 700 15px var(--display); padding-right: 26px; }
+.jain-card small { font-size: 12.5px; line-height: 1.35; color: var(--muted); }
+.jain-card.on { border-color: var(--plum); background: var(--plum-tint); }
+.jain-card.is-jain.on { border-color: var(--jain); background: var(--jain-tint); }
+.jain-card:has(input:focus-visible) { outline: 3px solid var(--plum); outline-offset: 2px; }
+.jain-always { display: flex; flex-direction: row; align-items: center; gap: 10px; font-size: 14px; cursor: pointer; }
+.jain-always input { width: 20px; height: 20px; margin: 0; accent-color: var(--jain); }
+.sheet.quick { max-width: 480px; }
+.sheet.quick .sheet-body h2 { font-size: 22px; }
+.sheet-close.static { position: static; flex: none; }
+.dish-add.in, .add-round.in { background: var(--marigold); color: var(--ink); }
+.add-round.in { font: 800 16px var(--display); border: 2px solid var(--ink); }
+.ticket-items .jain-line { display: flex; align-items: center; gap: 6px; margin: 0 -8px; padding: 5px 8px;
+  border: 2px solid var(--jain); border-radius: 10px; background: var(--jain-tint); }
+.jain-mark { margin-left: auto; padding: 2px 7px; border-radius: 6px; background: var(--jain); color: #fff;
+  font: 800 11px var(--display); letter-spacing: 0.06em; }
+.tag-jain { background: var(--jain); color: #fff; letter-spacing: 0.04em; }
+.pick:disabled { opacity: 0.45; cursor: not-allowed; }
+.pick:disabled b { color: var(--muted); }
+.jain-card input, .jain-always input { min-height: 0; padding: 0; border: 0; flex: none; }

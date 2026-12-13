@@ -130,6 +130,7 @@ const getMenu = async (req, res) => {
     prepMin: m.prepMin || 5,
     img: m.img || null,
     available: m.available !== false && m.price != null,
+    jain: m.jain === true,
     sort: m.sort ?? 0,
     rating: ratingOf(ratings[id]),
   })).sort((a, b) => a.sort - b.sort);

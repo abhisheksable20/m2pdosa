@@ -174,6 +174,8 @@ const dish = (b, sort) => {
     prepMin: b.prepMin ?? 5,
     serves: b.serves ?? 1,
     available: b.available !== false,
+    // Can also be made Jain: no onion, garlic, potato or root vegetables.
+    jain: b.jain === true,
     img: b.img || null,
     sort,
   };

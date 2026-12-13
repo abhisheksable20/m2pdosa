@@ -34,4 +34,4 @@ export const when = (t) => new Date(t).toLocaleString("en-IN", {
 });
 
 export const itemsText = (items) =>
-  items.map((i) => `${i.qty > 1 ? `${i.qty} × ` : ""}${i.name}`).join(", ");
+  items.map((i) => `${i.qty > 1 ? `${i.qty} × ` : ""}${i.name}${i.jain ? " (Jain)" : ""}`).join(", ");

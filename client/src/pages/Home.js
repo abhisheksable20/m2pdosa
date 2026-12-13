@@ -1,6 +1,8 @@
+import {useState} from "react";
 import {Link, useNavigate} from "react-router-dom";
 import {api, loadMe, loadMenu, money, useLoad} from "../api";
-import {useCart} from "../cart";
+import {cartKey, useCart, useDish} from "../cart";
+import DishSheet from "../components/DishSheet";
 import {prepText} from "../components/DishRow";
 import {Arrow, Clock, Plate, Plus, Repeat, Sparkle} from "../components/icons";
 import Stepper from "../components/Stepper";
@@ -14,9 +16,9 @@ const STEPS = [
 ];
 
 // One best seller, drawn as a numbered stop on the Mumbai → Pune line.
-function Stop({item, n}) {
-  const {cart, change} = useCart();
-  const qty = cart[item.id] || 0;
+// onChoose: asks Regular or Jain for dishes that can be either.
+function Stop({item, n, onChoose}) {
+  const {ask, blocked, qty, change} = useDish(item);
   return (
     <li className="stop">
       <span className="stop-no">{String(n).padStart(2, "0")}</span>
@@ -30,11 +32,17 @@ function Stop({item, n}) {
           <b className="price">{money(item.finalPrice)}</b>
         </div>
         {!item.available ? <span className="muted small">Sold out</span>
-          : qty ? (
-            <Stepper name={item.name} qty={qty} onChange={(by) => change(item.id, by)} />
+          : blocked ? <span className="muted small">Not Jain</span>
+          : ask ? (
+            <button className={`add-round ${qty ? "in" : ""}`} aria-haspopup="dialog"
+              aria-label={`Add ${item.name}, regular or Jain`} onClick={onChoose}>
+              {qty || <Plus />}
+            </button>
+          ) : qty ? (
+            <Stepper name={item.name} qty={qty} onChange={change} />
           ) : (
             <button className="add-round" aria-label={`Add ${item.name}`}
-              onClick={() => change(item.id, 1)}><Plus /></button>
+              onClick={() => change(1)}><Plus /></button>
           )}
       </article>
     </li>
@@ -89,7 +97,8 @@ function Welcome({me, onAgain, photos}) {
 
 export default function Home() {
   const navigate = useNavigate();
-  const {cart, change} = useCart();
+  const {cart, change, jainMode} = useCart();
+  const [choose, setChoose] = useState(null); // {item, then}
   const menu = useLoad(loadMenu);
   const kitchen = useLoad(() => api("/kitchen")).data;
   const me = useLoad(loadMe).data;
@@ -103,12 +112,15 @@ export default function Home() {
   for (const i of items) sections.set(i.category, (sections.get(i.category) || 0) + 1);
 
   const orderAgain = (items) => {
-    for (const l of items) change(l.id, l.qty);
+    for (const l of items) change(cartKey(l.id, l.jain), l.qty);
     navigate("/checkout");
   };
   const orderPromo = () => {
-    if (!cart[promo.id]) change(promo.id, 1);
-    navigate("/checkout");
+    const toCheckout = () => navigate("/checkout");
+    if (promo.jain && !jainMode) return setChoose({item: promo, then: toCheckout});
+    const key = cartKey(promo.id, jainMode);
+    if (!cart[key]) change(key, 1);
+    toCheckout();
   };
 
   return (
@@ -135,7 +147,7 @@ export default function Home() {
               <span className="prep"><Clock />{prepText(promo)} · {promo.category}</span>
               <div className="special-foot">
                 <b className="special-price">{money(promo.finalPrice ?? 0)}</b>
-                {promo.available && (
+                {promo.available && (!jainMode || promo.jain) && (
                   <button className="btn btn-primary" onClick={orderPromo}>Order now</button>
                 )}
               </div>
@@ -176,7 +188,8 @@ export default function Home() {
               </span>
               <Station>Mumbai</Station>
               <ol className="stops">
-                {best.map((i, n) => <Stop key={i.id} item={i} n={n + 1} />)}
+                {best.map((i, n) => <Stop key={i.id} item={i} n={n + 1}
+                  onChoose={() => setChoose({item: i})} />)}
               </ol>
               <Station>Pune · you've arrived</Station>
             </div>
@@ -208,6 +221,10 @@ export default function Home() {
           </section>
         </div>
       </div>
+      {choose && (
+        <DishSheet item={choose.item} quick onAdd={choose.then}
+          onClose={() => setChoose(null)} />
+      )}
     </main>
   );
 }

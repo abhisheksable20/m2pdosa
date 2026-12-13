@@ -5,6 +5,7 @@ import {cartLines, useCart} from "../cart";
 import {prepText} from "../components/DishRow";
 import {Arrow, Clock, Plate, Trash} from "../components/icons";
 import Stepper from "../components/Stepper";
+import {JainTag} from "../components/Jain";
 
 const MODES = [["dine", "Dine-in"], ["take", "Takeaway"]];
 const PAYS = [
@@ -43,7 +44,7 @@ export default function Checkout() {
     setError("");
     try {
       const res = await api("/orders", {
-        ...form, items: lines.map((l) => ({id: l.id, qty: l.qty})),
+        ...form, items: lines.map((l) => ({id: l.id, qty: l.qty, ...(l.jain && {jain: true})})),
         ...(rush && {hungry: true, hungryFee: fast.fee}),
       });
       store.set("hasAccount", "1");
@@ -90,19 +91,20 @@ export default function Checkout() {
               <span className="muted small">{count} item{count === 1 ? "" : "s"}</span>
             </div>
             {lines.map((l) => (
-              <div key={l.id} className="co-line">
+              <div key={l.key} className="co-line">
                 <span className="co-thumb">
                   {l.img ? <img src={l.img} alt="" /> : <Plate size={44} />}
                 </span>
                 <span className="co-name">
                   <b>{l.name}</b>
+                  {l.jain && <JainTag text="Jain" />}
                   <small className="muted prep"><Clock size={13} />{prepText(l)} · {money(l.finalPrice)} each</small>
                 </span>
                 <Stepper name={l.name} qty={l.qty} className="stepper light"
-                  onChange={(by) => change(l.id, by)} />
+                  onChange={(by) => change(l.key, by)} />
                 <b className="co-amount">{money(l.qty * l.finalPrice)}</b>
                 <button type="button" className="co-remove" aria-label={`Remove ${l.name}`}
-                  onClick={() => change(l.id, -l.qty)}><Trash /></button>
+                  onClick={() => change(l.key, -l.qty)}><Trash /></button>
               </div>
             ))}
             <Link to="/menu" className="see-all">Add more dishes <Arrow /></Link>

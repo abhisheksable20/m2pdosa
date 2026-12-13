@@ -1,7 +1,8 @@
 import {useEffect, useState} from "react";
 import {Link, useLocation, useNavigate, useParams} from "react-router-dom";
 import {api, forgetMe, money} from "../api";
-import {useCart} from "../cart";
+import {cartKey, useCart} from "../cart";
+import {JainTag} from "../components/Jain";
 import KeyCard from "../components/KeyCard";
 import {Arrow, Star} from "../components/icons";
 import {PageSkeleton} from "../components/Skeleton";
@@ -178,7 +179,7 @@ export default function Order() {
     }
   };
   const again = () => {
-    for (const l of order.items) change(l.id, l.qty);
+    for (const l of order.items) change(cartKey(l.id, l.jain), l.qty);
     navigate("/checkout");
   };
   const cooking = order.active && order.status === "preparing";
@@ -288,7 +289,8 @@ export default function Order() {
         <section className="card stack-sm" aria-labelledby="rate-h">
           <h2 id="rate-h">How was it?</h2>
           <p className="muted small">Tap the stars for each dish. It helps others pick.</p>
-          {order.items.map((l) => (
+          {/* One rating per dish, even if it came Regular and Jain. */}
+          {order.items.filter((l, i, all) => all.findIndex((x) => x.id === l.id) === i).map((l) => (
             <RateDish key={l.id} line={l} stars={order.rated?.[l.id] || 0}
               onRate={(n) => rate(l.id, n)} />
           ))}
@@ -302,8 +304,8 @@ export default function Order() {
       <section className="card stack-sm" aria-labelledby="items-h">
         <h2 id="items-h">Your order</h2>
         {order.items.map((l) => (
-          <p key={l.id} className="row between">
-            <span>{l.qty} × {l.name}</span><span>{money(l.qty * l.price)}</span>
+          <p key={cartKey(l.id, l.jain)} className="row between">
+            <span>{l.qty} × {l.name}{l.jain && <JainTag text="Jain" />}</span><span>{money(l.qty * l.price)}</span>
           </p>
         ))}
         {order.hungry && (

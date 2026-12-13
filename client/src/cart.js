@@ -12,11 +12,23 @@ const readCart = () => {
   }
 };
 
-// Cart is {dishId: qty}, kept in the browser until the order is placed.
+// A dish's cart key: its id, or "id:jain" for the Jain version.
+const JAIN = ":jain";
+export const cartKey = (id, jain) => jain ? id + JAIN : id;
+const fromKey = (k) => k.endsWith(JAIN) ?
+  {id: k.slice(0, -JAIN.length), jain: true} : {id: k, jain: false};
+
+// Cart is {key: qty}, kept in the browser until the order is placed.
+// jainMode: the customer wants everything Jain, so only Jain dishes show.
 export function CartProvider({children}) {
   const [cart, setCart] = useState(readCart);
+  const [jainMode, setJain] = useState(() => store.get("jain") === "1");
 
   useEffect(() => store.set("cart", JSON.stringify(cart)), [cart]);
+  const setJainMode = useCallback((on) => {
+    store.set("jain", on ? "1" : "");
+    setJain(on);
+  }, []);
 
   const change = useCallback((id, by) => setCart((c) => {
     const next = {...c};
@@ -28,20 +40,40 @@ export function CartProvider({children}) {
   const clear = useCallback(() => setCart({}), []);
 
   const value = useMemo(() => ({
-    cart, change, clear,
+    cart, change, clear, jainMode, setJainMode,
     count: Object.values(cart).reduce((a, b) => a + b, 0),
-  }), [cart, change, clear]);
+  }), [cart, change, clear, jainMode, setJainMode]);
 
   return <CartContext.Provider value={value}>{children}</CartContext.Provider>;
 }
 
 export const useCart = () => useContext(CartContext);
 
-// Cart lines joined with menu data; unknown or sold-out dishes are skipped.
+// What a dish's Add button does. In Jain mode it adds the Jain version, and
+// dishes that can't be Jain can't be added. Otherwise a dish that can be
+// made either way asks which (ask), and qty counts both versions.
+export function useDish(item) {
+  const {cart, change, jainMode} = useCart();
+  const ask = item.jain && !jainMode;
+  const key = cartKey(item.id, jainMode && item.jain);
+  return {
+    ask,
+    blocked: jainMode && !item.jain,
+    qty: ask ? (cart[item.id] || 0) + (cart[cartKey(item.id, true)] || 0) :
+      cart[key] || 0,
+    change: (by) => change(key, by),
+  };
+}
+
+// Cart lines joined with menu data; unknown, sold-out or no-longer-Jain
+// dishes are skipped.
 export function cartLines(cart, items) {
   const byId = new Map(items.map((i) => [i.id, i]));
   const lines = Object.entries(cart)
-    .map(([id, qty]) => ({...byId.get(id), qty}))
-    .filter((l) => l.available);
+    .map(([key, qty]) => {
+      const {id, jain} = fromKey(key);
+      return {...byId.get(id), key, jain, qty};
+    })
+    .filter((l) => l.available && (!l.jain || byId.get(l.id).jain));
   return {lines, total: lines.reduce((n, l) => n + l.qty * l.finalPrice, 0)};
 }

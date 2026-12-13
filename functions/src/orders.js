@@ -25,15 +25,23 @@ const parseOrder = (b, menu, settings) => {
     return {error: "Please check your order details."};
   }
   const lines = [];
-  for (const {id, qty} of items) {
+  const seen = new Set();
+  for (const {id, qty, jain} of items) {
     const m = typeof id === "string" && Object.hasOwn(menu, id) ?
       menu[id] : null;
-    if (!m || m.available === false || m.price == null ||
+    // The same dish may come twice: once regular, once Jain.
+    const key = `${id}:${jain === true}`;
+    if (!m || m.available === false || m.price == null || seen.has(key) ||
+        (jain !== undefined && typeof jain !== "boolean") ||
         !Number.isInteger(qty) || qty < 1 || qty > 20) {
       return {error: "Some items are no longer available. Please refresh."};
     }
+    if (jain && m.jain !== true) {
+      return {error: `${m.name} can't be made Jain any more. Please refresh.`};
+    }
+    seen.add(key);
     lines.push({id, name: m.name, qty, price: finalPrice(m, settings),
-      prepMin: m.prepMin || 5});
+      prepMin: m.prepMin || 5, ...(jain && {jain: true})});
   }
   return {lines, fields: {
     name,

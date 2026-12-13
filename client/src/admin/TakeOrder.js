@@ -1,6 +1,8 @@
 import {useMemo, useState} from "react";
 import {Link} from "react-router-dom";
 import {loadMenu, money, useLoad} from "../api";
+import {cartKey, cartLines} from "../cart";
+import {JainTag} from "../components/Jain";
 import Stepper from "../components/Stepper";
 import {adminApi} from "./firebase";
 import PageHead from "./ui";
@@ -14,6 +16,7 @@ const PAYS = [["cash", "Cash"], ["upi", "UPI"]];
 export default function TakeOrder() {
   const {data, error} = useLoad(loadMenu);
   const [cart, setCart] = useState({});
+  const [jain, setJain] = useState(false); // dishes tapped now go in as Jain
   const [form, setForm] = useState(BLANK);
   const [q, setQ] = useState("");
   const [cat, setCat] = useState("");
@@ -26,8 +29,7 @@ export default function TakeOrder() {
   const section = cat || sections[0];
   const s = q.trim().toLowerCase();
   const shown = items.filter((i) => s ? i.name.toLowerCase().includes(s) : i.category === section);
-  const lines = items.filter((i) => cart[i.id]).map((i) => ({...i, qty: cart[i.id]}));
-  const total = lines.reduce((n, l) => n + l.qty * l.finalPrice, 0);
+  const {lines, total} = cartLines(cart, items);
   const count = lines.reduce((n, l) => n + l.qty, 0);
 
   const change = (id, by) => setCart((c) => {
@@ -51,10 +53,11 @@ export default function TakeOrder() {
     try {
       const res = await adminApi("/orders", "POST", {
         ...form, name: form.name.trim() || "Walk-in",
-        items: lines.map((l) => ({id: l.id, qty: l.qty})),
+        items: lines.map((l) => ({id: l.id, qty: l.qty, ...(l.jain && {jain: true})})),
       });
       setPlaced({...res, paid: form.paid});
       setCart({});
+      setJain(false);
       setForm(BLANK);
       setQ("");
     } catch (err) {
@@ -87,6 +90,13 @@ export default function TakeOrder() {
         <section className="card stack-sm" aria-label="Dishes">
           <input type="search" placeholder="Search dishes…" aria-label="Search dishes"
             value={q} onChange={(e) => setQ(e.target.value)} />
+          {items.some((i) => i.jain) && (
+            <label className={`switch-row ${jain ? "jain-on" : ""}`}>
+              <span><b>Jain</b><small className="muted">On: dishes you tap go in as Jain</small></span>
+              <input type="checkbox" role="switch" className="switch" checked={jain}
+                onChange={(e) => setJain(e.target.checked)} />
+            </label>
+          )}
           {!s && (
             <div className="chips">
               {sections.map((c) => (
@@ -95,14 +105,18 @@ export default function TakeOrder() {
             </div>
           )}
           <div className="pick-grid">
-            {shown.map((i) => (
-              <button key={i.id} type="button" className={`pick ${cart[i.id] ? "in" : ""}`}
-                onClick={() => change(i.id, 1)} aria-label={`Add ${i.name}`}>
-                <span>{i.name}</span>
-                <b>{money(i.finalPrice)}</b>
-                {cart[i.id] > 0 && <span className="pick-qty">{cart[i.id]}</span>}
-              </button>
-            ))}
+            {shown.map((i) => {
+              const key = cartKey(i.id, jain);
+              return (
+                <button key={i.id} type="button" className={`pick ${cart[key] ? "in" : ""}`}
+                  disabled={jain && !i.jain} onClick={() => change(key, 1)}
+                  aria-label={`Add ${i.name}${jain ? ", Jain" : ""}`}>
+                  <span>{i.name}</span>
+                  <b>{jain && !i.jain ? "Not Jain" : money(i.finalPrice)}</b>
+                  {cart[key] > 0 && <span className="pick-qty">{cart[key]}</span>}
+                </button>
+              );
+            })}
             {data && !shown.length && <p className="muted">No dishes match.</p>}
           </div>
         </section>
@@ -111,9 +125,10 @@ export default function TakeOrder() {
           <h2>Order {count > 0 && <span className="muted small">· {count} item{count > 1 ? "s" : ""}</span>}</h2>
           {!lines.length && <p className="muted small">Tap dishes on the left to add them.</p>}
           {lines.map((l) => (
-            <div key={l.id} className="take-line">
-              <span className="grow">{l.name}<small className="muted">{money(l.finalPrice)} each</small></span>
-              <Stepper name={l.name} qty={l.qty} className="stepper light" onChange={(by) => change(l.id, by)} />
+            <div key={l.key} className="take-line">
+              <span className="grow">{l.name}{l.jain && <JainTag text="Jain" />}
+                <small className="muted">{money(l.finalPrice)} each</small></span>
+              <Stepper name={l.name} qty={l.qty} className="stepper light" onChange={(by) => change(l.key, by)} />
               <b>{money(l.qty * l.finalPrice)}</b>
             </div>
           ))}

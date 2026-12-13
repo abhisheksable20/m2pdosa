@@ -862,6 +862,17 @@ h2.co-title, .co-title h2 { display: flex; align-items: center; justify-content:
 .admin .chips button[aria-pressed="true"] { border-color: var(--ink); }
 .admin .cust { border-radius: 14px; }
 .admin .cust[aria-pressed="true"] { border-color: var(--plum); background: var(--plum); color: #fff; }
+.cust-back { display: none; align-self: flex-start; align-items: center; gap: 6px; padding: 8px 0;
+  border: 0; background: none; color: var(--plum); font: 700 15px var(--display); }
+.cust-back svg { transform: scaleX(-1); }
+/* Below this width the list and details would stack. */
+@media (max-width: 883px) {
+  .split.picked .cust-list { display: none; }
+  .cust-back { display: inline-flex; }
+  .split .grow-main .stats { grid-template-columns: repeat(3, 1fr); gap: 8px; }
+  .split .grow-main .stat { padding: 12px; }
+  .split .grow-main .stat b { font-size: 20px; }
+}
 .cust .avatar { width: 38px; height: 38px; font-size: 16px; border-width: 0; }
 .admin .bar { height: 12px; border-radius: 6px; background: var(--plum-tint); overflow: hidden; }
 .admin .bar i { border-radius: 6px; background: linear-gradient(90deg, var(--plum), #8A4FA0); }

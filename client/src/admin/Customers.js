@@ -4,8 +4,9 @@ import {money, useLoad} from "../api";
 import {adminApi, itemsText, when} from "./firebase";
 import PageHead from "./ui";
 import {Spinner} from "../components/Skeleton";
+import {Arrow} from "../components/icons";
 
-function Customer({c, onBlock}) {
+function Customer({c, onBlock, onBack}) {
   const {data, error} = useLoad(() => adminApi(`/customers/${c.uid}`), [c.uid]);
   const toggle = () => {
     if (!c.blocked && !window.confirm(`Block ${c.name}? They won't be able to order.`)) return;
@@ -13,6 +14,9 @@ function Customer({c, onBlock}) {
   };
   return (
     <section className="stack grow-main" aria-label={`${c.name}'s orders`}>
+      <button className="cust-back" onClick={onBack}>
+        <Arrow size={18} />All customers
+      </button>
       <div className="card row between">
         <div>
           <h2>{c.name}</h2>
@@ -64,13 +68,17 @@ export default function Customers() {
         sub={data ? `${all.length} people have ordered` : "Everyone who has ordered"} />
       {error && <p className="error">{error.message}</p>}
       {!data && !error && <Spinner />}
-      <div className="split">
-        <section className="stack-sm cart" aria-label="Customer list">
+      {/* Phones show the list or one customer, not both stacked. */}
+      <div className={`split${picked ? " picked" : ""}`}>
+        <section className="stack-sm cart cust-list" aria-label="Customer list">
           <input type="search" placeholder="Search name or phone…"
             aria-label="Search customers" value={q} onChange={(e) => setQ(e.target.value)} />
           {list.map((c) => (
             <button key={c.uid} className="card cust" aria-pressed={c === picked}
-              onClick={() => setParams({uid: c.uid})}>
+              onClick={() => {
+                setParams({uid: c.uid});
+                window.scrollTo(0, 0);
+              }}>
               <span className="avatar" aria-hidden="true">{c.name[0].toUpperCase()}</span>
               <span className="grow">
                 <b>{c.name}</b>{c.blocked && <span className="tag tag-red"> Blocked</span>}<br />
@@ -82,7 +90,8 @@ export default function Customers() {
           {data && !list.length && <p className="muted">No customers found.</p>}
         </section>
         {picked
-          ? <Customer key={picked.uid} c={picked} onBlock={() => setReload(reload + 1)} />
+          ? <Customer key={picked.uid} c={picked} onBlock={() => setReload(reload + 1)}
+            onBack={() => setParams({})} />
           : <p className="muted grow-main">Pick a customer to see their orders.</p>}
       </div>
     </>

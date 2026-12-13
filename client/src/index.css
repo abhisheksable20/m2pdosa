@@ -388,7 +388,8 @@ th { border-top: 0; font-size: 13px; color: var(--muted); }
 /* Dish details sheet */
 .sheet { width: min(100%, 560px); max-height: 92vh; margin: auto auto 0; padding: 0;
   border: 0; border-radius: 28px 28px 0 0; background: var(--cream); color: var(--ink);
-  overflow-y: auto; overscroll-behavior: contain; }
+  overflow-y: auto; overscroll-behavior: contain; scrollbar-width: none; }
+.sheet::-webkit-scrollbar { display: none; }
 /* Lock the page behind an open sheet; the gutter stops the page jumping
    sideways when the desktop scrollbar hides. */
 html { scrollbar-gutter: stable; }

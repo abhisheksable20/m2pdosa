@@ -100,7 +100,7 @@ export default function DishSheet({item, best, myStars, quick, onAdd, onClose}) 
           <Stepper name={item.name} qty={qty} className="stepper light"
             onChange={(by) => setQty((q) => Math.min(20, Math.max(1, q + by)))} />
           <button className="btn btn-primary grow" onClick={add}>
-            Add{jain && item.jain ? " Jain" : ""} to basket · {money(item.finalPrice * qty)}
+            Add to basket · {money(item.finalPrice * qty)}
             {off(item) > 0 && ` (${off(item)}% off)`}
           </button>
         </div>

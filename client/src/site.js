@@ -3,14 +3,14 @@
 export const SITE = {
   name: "Mumbai 2 Pune Dosa",
   tagline: "Street-style dosas from Mumbai, made fresh on the tawa in Pune.",
-  address: "",      // e.g. "Shop 4, FC Road, Shivajinagar, Pune 411005"
-  mapsUrl: "",      // Google Maps share link for the shop
-  phone: "",        // 10 digits, e.g. "9876543210"
-  whatsapp: "",     // 10 digits; often the same as phone
+  address: "Streets of Europe, 24, Maan Rd, Phase 1, Rajiv Gandhi Infotech Park, Pune, Maharashtra 411057",      // e.g. "Shop 4, FC Road, Shivajinagar, Pune 411005"
+  mapsUrl: "https://maps.app.goo.gl/vSq1tusxFzCFpFuz8",      // Google Maps share link for the shop
+  phone: "9326242159",        // 10 digits, e.g. "9876543210"
+  whatsapp: "9326242159",     // 10 digits; often the same as phone
   email: "",
-  hours: "",        // e.g. "Open daily · 8 am – 11 pm"
+  hours: "Open daily · 10 am - 11 pm",        // e.g. "Open daily · 8 am – 11 pm"
   social: {
-    Instagram: "",  // full profile links, e.g. "https://instagram.com/yourpage"
+    Instagram: "https://www.instagram.com/mumbai2punedosa?utm_source=ig_web_button_share_sheet&gwpx=ZDNlZDc0MzIxNw==",  // full profile links, e.g. "https://instagram.com/yourpage"
     Facebook: "",
     YouTube: "",
   },

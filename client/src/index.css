@@ -388,7 +388,11 @@ th { border-top: 0; font-size: 13px; color: var(--muted); }
 /* Dish details sheet */
 .sheet { width: min(100%, 560px); max-height: 92vh; margin: auto auto 0; padding: 0;
   border: 0; border-radius: 28px 28px 0 0; background: var(--cream); color: var(--ink);
-  overflow-y: auto; }
+  overflow-y: auto; overscroll-behavior: contain; }
+/* Lock the page behind an open sheet; the gutter stops the page jumping
+   sideways when the desktop scrollbar hides. */
+html { scrollbar-gutter: stable; }
+html:has(dialog[open]) { overflow: hidden; }
 .sheet::backdrop { background: rgb(36 26 40 / 0.6); }
 @media (min-width: 768px) { .sheet { margin: auto; border-radius: 28px; } }
 .sheet-photo { position: relative; height: 250px; display: grid; place-items: center;

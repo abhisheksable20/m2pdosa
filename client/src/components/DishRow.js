@@ -1,7 +1,6 @@
 import {money} from "../api";
 import {useDish} from "../cart";
-import {Clock, Plate, Star} from "./icons";
-import {JainTag} from "./Jain";
+import {Leaf, Plate, Star} from "./icons";
 import Stepper from "./Stepper";
 
 export const prepText = (i) =>
@@ -9,10 +8,6 @@ export const prepText = (i) =>
 
 export const off = (i) => i.price && i.finalPrice < i.price ?
   Math.round((1 - i.finalPrice / i.price) * 100) : 0;
-
-export const RatingChip = ({rating}) => (
-  <span className="rating-chip"><Star />{rating.avg.toFixed(1)}</span>
-);
 
 // One dish on the menu: details on the left, photo and Add on the right.
 // onOpen(quick): the details sheet, or just the Regular/Jain choice.
@@ -22,18 +17,20 @@ export default function DishRow({item, best, onOpen}) {
   return (
     <article className="dish-row">
       <div className="dish-info">
-        {best && <span className="tag">Best seller</span>}
+        {best && <span className="dish-best"><Star />Bestseller</span>}
         <h3><button className="dish-name" onClick={() => onOpen(false)} aria-haspopup="dialog">{item.name}</button></h3>
-        {rating?.count > 0 && (
-          <span className="muted small row-tight">
-            <RatingChip rating={rating} />{rating.count} rating{rating.count > 1 ? "s" : ""}
-          </span>
-        )}
-        {ask && <JainTag />}
-        <span className="muted small prep"><Clock size={14} />{prepText(item)}</span>
         <span className="dish-price">
           <b>{item.price == null ? "Ask at counter" : money(item.finalPrice)}</b>
           {off(item) > 0 && <><s>{money(item.price)}</s><em>{off(item)}% off</em></>}
+          {rating?.count > 0 && (
+            <span className="dish-rate" aria-label={`Rated ${rating.avg.toFixed(1)} by ${rating.count}`}>
+              <Star />{rating.avg.toFixed(1)}<small>({rating.count})</small>
+            </span>
+          )}
+        </span>
+        <span className="dish-meta">
+          {prepText(item)}
+          {ask && <> · <span className="dish-jain"><Leaf size={12} />Jain option</span></>}
         </span>
       </div>
       <div className="dish-pic">

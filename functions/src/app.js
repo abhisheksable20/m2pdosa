@@ -53,6 +53,7 @@ adminRoutes.post("/orders/:id/status", adminApi.setStatus);
 adminRoutes.post("/settings", adminApi.updateSettings);
 adminRoutes.get("/menu", adminApi.getMenu);
 adminRoutes.post("/menu", adminApi.saveDish);
+adminRoutes.post("/menu/pack", adminApi.packSection);
 adminRoutes.put("/menu/:id", adminApi.saveDish);
 adminRoutes.delete("/menu/:id", adminApi.deleteDish);
 adminRoutes.get("/customers", adminApi.listCustomers);

@@ -60,6 +60,9 @@ export default function Reports() {
             <div className="card stat"><span>⚡ I'm Hungry fees</span>
               <b>{money(data.hungry)}</b>
               <small className="muted">{data.hungryOrders} priority orders</small></div>
+            <div className="card stat"><span>Packaging charges</span>
+              <b>{money(data.packing)}</b>
+              <small className="muted">Takeaway boxes and cups</small></div>
             <div className="card stat"><span>UPI · Cash</span>
               <b className="small-b">{money(data.upi)} · {money(data.cash)}</b></div>
           </div>

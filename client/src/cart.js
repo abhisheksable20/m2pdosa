@@ -79,3 +79,6 @@ export function cartLines(cart, items) {
   return {lines, dropped: all.filter((l) => !ok(l)),
     total: lines.reduce((n, l) => n + l.qty * l.finalPrice, 0)};
 }
+
+// Packaging for these lines if taken away: each dish's charge per one.
+export const packingOf = (lines) => lines.reduce((n, l) => n + l.qty * (l.pack || 0), 0);

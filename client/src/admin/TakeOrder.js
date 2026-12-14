@@ -1,7 +1,7 @@
 import {useMemo, useState} from "react";
 import {Link} from "react-router-dom";
 import {loadMenu, money, useLoad} from "../api";
-import {cartKey, cartLines} from "../cart";
+import {cartKey, cartLines, packingOf} from "../cart";
 import {JainTag} from "../components/Jain";
 import Stepper from "../components/Stepper";
 import {adminApi} from "./firebase";
@@ -29,7 +29,9 @@ export default function TakeOrder() {
   const section = cat || sections[0];
   const s = q.trim().toLowerCase();
   const shown = items.filter((i) => s ? i.name.toLowerCase().includes(s) : i.category === section);
-  const {lines, total} = cartLines(cart, items);
+  const {lines, total: itemTotal} = cartLines(cart, items);
+  const packing = form.mode === "take" ? packingOf(lines) : 0;
+  const total = itemTotal + packing;
   const count = lines.reduce((n, l) => n + l.qty, 0);
 
   const change = (id, by) => setCart((c) => {
@@ -152,6 +154,7 @@ export default function TakeOrder() {
             <input type="checkbox" role="switch" className="switch" checked={form.paid}
               onChange={(e) => setForm({...form, paid: e.target.checked})} />
           </label>
+          {packing > 0 && <p className="row between"><span>Packaging</span><span>{money(packing)}</span></p>}
           <p className="row between total"><span>Total</span><span>{money(total)}</span></p>
           {msg && <p className="error" role="alert">{msg}</p>}
           <button className="btn btn-primary block" disabled={busy || !lines.length}>

@@ -22,6 +22,7 @@ const recordSale = (o) => {
     });
     if (o.phone) paths[`${c}/phone`] = o.phone;
   }
+  if (o.packing) paths[`stats/${day}/packing`] = inc(o.packing);
   if (o.hungryFee) {
     paths[`stats/${day}/hungry`] = inc(o.hungryFee);
     paths[`stats/${day}/hungryOrders`] = inc(1);

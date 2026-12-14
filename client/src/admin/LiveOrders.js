@@ -113,6 +113,9 @@ export default function LiveOrders() {
                       ))}
                     </ul>
                     {o.notes && <p className="note small">{o.notes}</p>}
+                    {o.packing > 0 && (
+                      <div className="ticket-row"><span>Packaging</span><b>{money(o.packing)}</b></div>
+                    )}
                     <div className="ticket-row ticket-total"><span>Total</span><b>{money(o.total)}</b></div>
                     <div className="ticket-actions">
                       {status === "ready" && o.phone && (

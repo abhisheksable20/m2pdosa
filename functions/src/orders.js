@@ -14,7 +14,7 @@ const text = (v, max) => typeof v === "string" ? v.trim().slice(0, max) : "";
 const bad = (res, error) => res.status(400).json({error});
 
 // Checks the order details shared by customer and counter orders. Returns
-// {error} or the order's fields and priced lines.
+// {error} or the order's fields and amount (dishes plus any packaging).
 const parseOrder = (b, menu, settings) => {
   const name = text(b.name, 40);
   const phone = text(b.phone, 10);
@@ -26,6 +26,7 @@ const parseOrder = (b, menu, settings) => {
   }
   const lines = [];
   const seen = new Set();
+  let packing = 0;
   for (const {id, qty, jain} of items) {
     const m = typeof id === "string" && Object.hasOwn(menu, id) ?
       menu[id] : null;
@@ -40,10 +41,13 @@ const parseOrder = (b, menu, settings) => {
       return {error: `${m.name} can't be made Jain any more. Please refresh.`};
     }
     seen.add(key);
+    // Boxes and cups: charged per dish, only when it's taken away.
+    if (b.mode === "take") packing += qty * (m.pack || 0);
     lines.push({id, name: m.name, qty, price: finalPrice(m, settings),
       prepMin: m.prepMin || 5, ...(jain && {jain: true})});
   }
-  return {lines, fields: {
+  const itemTotal = lines.reduce((n, l) => n + l.qty * l.price, 0);
+  return {amount: itemTotal + packing, fields: {
     name,
     phone: phone || null,
     mode: b.mode,
@@ -51,6 +55,7 @@ const parseOrder = (b, menu, settings) => {
     notes: text(b.notes, 200) || null,
     pay: b.pay,
     items: lines,
+    packing: packing || null,
   }};
 };
 
@@ -65,7 +70,7 @@ const create = async (req, res) => {
   if (settings.acceptingOrders === false) {
     return res.status(503).json({error: "We're not taking orders right now."});
   }
-  const {error, lines, fields} = parseOrder(b, menu, settings);
+  const {error, amount, fields} = parseOrder(b, menu, settings);
   if (error) return bad(res, error);
 
   // I'm Hungry: charge today's price, and only if the customer saw it.
@@ -107,7 +112,7 @@ const create = async (req, res) => {
     ...fields,
     hungry: fee !== null || null,
     hungryFee: fee,
-    total: lines.reduce((n, l) => n + l.qty * l.price, 0) + (fee || 0),
+    total: amount + (fee || 0),
     status: "pending",
     active: true,
     createdAt: now,

@@ -76,7 +76,7 @@ const setStatus = async (req, res) => {
 const counterOrder = async (req, res) => {
   const b = {name: "Walk-in", ...req.body};
   const {menu, settings} = await catalog();
-  const {error, lines, fields} = parseOrder(b, menu, settings);
+  const {error, amount, fields} = parseOrder(b, menu, settings);
   if (error) return bad(res, error);
   const now = Date.now();
   const status = b.paid === false ? "accepted" : "preparing";
@@ -85,7 +85,7 @@ const counterOrder = async (req, res) => {
     counter: true,
     token: await nextToken(),
     ...fields,
-    total: lines.reduce((n, l) => n + l.qty * l.price, 0),
+    total: amount,
     status,
     active: true,
     createdAt: now,
@@ -173,6 +173,7 @@ const dish = (b, sort) => {
     discount: b.discount ?? 0,
     prepMin: b.prepMin ?? 5,
     serves: b.serves ?? 1,
+    pack: b.pack ?? 0, // Packaging ₹ for each one taken away.
     available: b.available !== false,
     // Can also be made Jain: no onion, garlic, potato or root vegetables.
     jain: b.jain === true,
@@ -181,7 +182,7 @@ const dish = (b, sort) => {
   };
   const ok = d.name && d.name.length <= 60 && KEY.test(d.category) &&
     (d.price === null || int(d.price, 1, 5000)) && int(d.discount, 0, 90) &&
-    int(d.prepMin, 1, 60) && int(d.serves, 1, 10) &&
+    int(d.prepMin, 1, 60) && int(d.serves, 1, 10) && int(d.pack, 0, 100) &&
     // A full https URL, or a path on this site such as /dishes/x.jpg.
     (d.img === null ||
       /^(https:\/\/|\/(?!\/))[^\s"'()<>\\]{1,490}$/.test(d.img));
@@ -200,6 +201,23 @@ const saveDish = async (req, res) => {
   await db.ref().update({[`menu/${id}`]: d, ...CATALOG_CHANGED});
   clearCatalog();
   res.json({id, ...d});
+};
+
+// POST /admin/menu/pack {category, pack}: one packaging charge for every
+// dish in a section.
+const packSection = async (req, res) => {
+  const {category, pack} = req.body || {};
+  if (typeof category !== "string" || !int(pack, 0, 100)) return bad(res);
+  const {menu} = await catalog();
+  const paths = {};
+  for (const [id, m] of Object.entries(menu)) {
+    if (m.category === category) paths[`menu/${id}/pack`] = pack;
+  }
+  const count = Object.keys(paths).length;
+  if (!count) return notFound(res);
+  await db.ref().update({...paths, ...CATALOG_CHANGED});
+  clearCatalog();
+  res.json({count});
 };
 
 // DELETE /admin/menu/:id, also removing it from the home page.
@@ -262,7 +280,7 @@ const reports = async (req, res) => {
   const snap = await db.ref("stats").orderByKey().startAt(r.from).endAt(r.to)
       .get();
   const t = {revenue: 0, orders: 0, upi: 0, cash: 0, hungry: 0,
-    hungryOrders: 0};
+    hungryOrders: 0, packing: 0};
   const dishes = {};
   snap.forEach((day) => {
     const v = day.val();
@@ -278,6 +296,6 @@ const reports = async (req, res) => {
 
 module.exports = {
   requireAdmin, listOrders, counterOrder, setStatus, orderHistory,
-  updateSettings, getMenu,
-  saveDish, deleteDish, listCustomers, getCustomer, setBlocked, reports,
+  updateSettings, getMenu, saveDish, packSection,
+  deleteDish, listCustomers, getCustomer, setBlocked, reports,
 };

@@ -5,8 +5,8 @@ import PageHead from "./ui";
 import {Spinner} from "../components/Skeleton";
 import {JAIN_RULE, JainTag} from "../components/Jain";
 
-const NUMBERS = ["price", "discount", "prepMin", "serves"];
-const BLANK = {name: "", category: "", price: null, discount: 0, prepMin: 5,
+const NUMBERS = ["price", "discount", "pack", "prepMin", "serves"];
+const BLANK = {name: "", category: "", price: null, discount: 0, pack: 0, prepMin: 5,
   serves: 1, available: true, jain: false, img: ""};
 
 // One dish: edits in place, or creates a new dish when there's no id.
@@ -54,6 +54,10 @@ function DishForm({id, dish, sectionOff, onSaved}) {
         value={f.price ?? ""} onChange={set("price")} /></label>
       <label>Discount %<input type="number" min="0" max="90"
         value={f.discount ?? 0} onChange={set("discount")} /></label>
+      <label className="pack-field"><span>Packaging ₹ <span className="muted">(takeaway only)</span></span>
+        <input type="number" min="0" max="100" value={f.pack ?? 0} onChange={set("pack")} />
+        <small className="muted">Added for each one in a takeaway order. 0 if it needs no box.</small>
+      </label>
       <label>Prep (min)<input type="number" min="1" max="60" required
         value={f.prepMin ?? ""} onChange={set("prepMin")} /></label>
       <label>Serves<input type="number" min="1" max="10" required
@@ -105,6 +109,17 @@ export default function MenuAdmin() {
     [current, data]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const [sectionMsg, setSectionMsg] = useState("");
+  const [sectionPack, setSectionPack] = useState("");
+  const [packMsg, setPackMsg] = useState("");
+  const savePack = (e) => {
+    e.preventDefault();
+    setPackMsg("");
+    adminApi("/menu/pack", "POST", {category: current, pack: +sectionPack || 0})
+        .then((r) => {
+          setPackMsg(`Saved ✓ ${money(+sectionPack || 0)} packaging on all ${r.count} dishes.`);
+          return load();
+        }, (err) => setError(err.message));
+  };
   const saveSection = (e) => {
     e.preventDefault();
     setSectionMsg("");
@@ -137,6 +152,8 @@ export default function MenuAdmin() {
           <button key={s} aria-pressed={s === current} onClick={() => {
             setCat(s);
             setSectionMsg("");
+            setSectionPack("");
+            setPackMsg("");
           }}>
             {s}
           </button>
@@ -155,6 +172,19 @@ export default function MenuAdmin() {
         <p className="small grow">{sectionMsg ||
           "Applies to every dish in this section. If a dish has its own discount, the bigger one is used."}</p>
       </form>
+      <form className="card section-off" onSubmit={savePack}>
+        <label className="grow">Packaging for every dish in {current} (₹)
+          <input type="number" min="0" max="100" required placeholder="0" value={sectionPack}
+            onChange={(e) => {
+              setSectionPack(e.target.value);
+              setPackMsg("");
+            }} />
+        </label>
+        <button className="btn btn-outline" disabled={sectionPack === ""}>
+          Apply to {dishes.length} dish{dishes.length === 1 ? "" : "es"}</button>
+        <p className="small grow">{packMsg ||
+          "Takeaway only. Sets every dish here; you can still change one dish below."}</p>
+      </form>
       {dishes.map(([id, d]) => (
         <details key={`${id}${JSON.stringify(d)}`} className="card">
           <summary className="row between">
@@ -162,6 +192,7 @@ export default function MenuAdmin() {
             <span className="row-tight small">
               {d.jain && <JainTag text="Jain" />}
               {d.discount > 0 && <span className="tag">{d.discount}% off</span>}
+              {d.pack > 0 && <span className="tag tag-soft">Packing {money(d.pack)}</span>}
               {d.available === false && <span className="tag tag-red">Off the menu</span>}
               <b>{d.price ? money(d.price) : "No price"}</b>
             </span>

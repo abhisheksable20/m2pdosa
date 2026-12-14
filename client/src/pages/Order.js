@@ -316,6 +316,9 @@ export default function Order() {
             <span>{l.qty} × {l.name}{l.jain && <JainTag text="Jain" />}</span><span>{money(l.qty * l.price)}</span>
           </p>
         ))}
+        {order.packing > 0 && (
+          <p className="row between"><span>Packaging charges</span><span>{money(order.packing)}</span></p>
+        )}
         {order.hungry && (
           <p className="row between"><span>⚡ I'm Hungry</span><span>{money(order.hungryFee)}</span></p>
         )}

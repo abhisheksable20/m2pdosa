@@ -1,13 +1,12 @@
 import {useState} from "react";
 import {Link, useNavigate} from "react-router-dom";
 import {api, forgetMe, loadMenu, money, store, useLoad} from "../api";
-import {cartLines, useCart} from "../cart";
+import {cartLines, packingOf, useCart} from "../cart";
 import {prepText} from "../components/DishRow";
-import {Arrow, Clock, Plate, Trash} from "../components/icons";
+import {Arrow, Clock, Icon, P, Plate, Trash} from "../components/icons";
 import Stepper from "../components/Stepper";
 import {JainTag} from "../components/Jain";
 
-const MODES = [["dine", "Dine-in"], ["take", "Takeaway"]];
 const PAYS = [
   ["cash", "Cash at counter", "Pay at the counter once we accept"],
   ["upi", "UPI", "Pay by UPI once we accept"],
@@ -32,11 +31,16 @@ export default function Checkout() {
   const count = lines.reduce((n, l) => n + l.qty, 0);
   // This cart's cook time, on top of the orders already in the queue.
   const cookMin = lines.reduce((n, l) => n + l.qty * l.prepMin, 0);
+  // Boxes and cups, charged per dish only for takeaway.
+  const packOf = lines.filter((l) => l.pack > 0);
+  const packAll = packingOf(packOf);
+  const take = form.mode === "take";
+  const packing = take ? packAll : 0;
   const myCook = kitchen ? Math.ceil(cookMin / kitchen.tawas) : 0;
   const readyMin = kitchen && kitchen.waitMin + myCook;
   const fast = kitchen?.hungry;
   const rush = hungry && fast; // only while it's still offered
-  const toPay = total + (rush ? fast.fee : 0);
+  const toPay = total + packing + (rush ? fast.fee : 0);
 
   const submit = async (e) => {
     e.preventDefault();
@@ -103,6 +107,9 @@ export default function Checkout() {
                 <Stepper name={l.name} qty={l.qty} className="stepper light"
                   onChange={(by) => change(l.key, by)} />
                 <b className="co-amount">{money(l.qty * l.finalPrice)}</b>
+                {take && (l.pack > 0
+                  ? <span className="co-pack"><Icon d={P.box} size={12} />+{money(l.qty * l.pack)} packing</span>
+                  : <span className="co-pack off">No packing</span>)}
                 <button type="button" className="co-remove" aria-label={`Remove ${l.name}`}
                   onClick={() => change(l.key, -l.qty)}><Trash /></button>
               </div>
@@ -134,7 +141,10 @@ export default function Checkout() {
               text. It's not used to log in.</small>
             <fieldset>
               <legend>Eating here or taking it away?</legend>
-              <div className="segment">{options("mode", MODES, "seg")}</div>
+              <div className="segment">{options("mode", [
+                ["dine", "Dine-in", packAll ? "No packing" : ""],
+                ["take", "Takeaway", packAll ? `+${money(packAll)} packing` : ""],
+              ], "seg")}</div>
             </fieldset>
             <div className="co-fields">
               {form.mode === "dine" && (
@@ -182,6 +192,25 @@ export default function Checkout() {
           <div className="co-bill">
             <h2>Bill</h2>
             <p className="row between"><span>Item total</span><span>{money(total)}</span></p>
+            {packing > 0 && (
+              <details className="co-packing">
+                <summary className="row between">
+                  <span><Icon d={P.box} size={16} />Packaging charges<small>Details</small></span>
+                  <span>{money(packing)}</span>
+                </summary>
+                <ul>
+                  {packOf.map((l) => (
+                    <li key={l.key} className="row between">
+                      <span>{l.name}{l.jain && " (Jain)"} × {l.qty}</span><span>{money(l.qty * l.pack)}</span>
+                    </li>
+                  ))}
+                </ul>
+              </details>
+            )}
+            {!take && packAll > 0 && (
+              <p className="muted small">No packaging charge when you eat here.
+                Takeaway adds {money(packAll)} for boxes and cups.</p>
+            )}
             {rush && <p className="row between"><span>⚡ I'm Hungry</span><span>{money(fast.fee)}</span></p>}
             <p className="row between total"><span>To pay</span><span>{money(toPay)}</span></p>
             {error && <p className="error" role="alert">{error}</p>}

@@ -128,6 +128,7 @@ const getMenu = async (req, res) => {
     finalPrice: m.price == null ? null : finalPrice(m, settings),
     serves: m.serves || 1,
     prepMin: m.prepMin || 5,
+    pack: m.pack || 0,
     img: m.img || null,
     available: m.available !== false && m.price != null,
     jain: m.jain === true,

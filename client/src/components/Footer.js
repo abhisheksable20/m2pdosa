@@ -1,16 +1,10 @@
 import {Link, useLocation} from "react-router-dom";
 import {SITE, tel, wa, fmtPhone} from "../site";
-import {Arrow, Clock, Icon, NAV_ICONS} from "./icons";
+import {Arrow, Clock, Icon, P} from "./icons";
 
 export const ICONS = {
-  Instagram: "M7 3h10a4 4 0 0 1 4 4v10a4 4 0 0 1-4 4H7a4 4 0 0 1-4-4V7a4 4 0 0 1 4-4zM12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8zM17.5 6.5h.01",
-  Facebook: "M14 8h3V4h-3a4 4 0 0 0-4 4v3H7v4h3v6h4v-6h3l1-4h-4V8z",
-  YouTube: "M6 5h12a4 4 0 0 1 4 4v6a4 4 0 0 1-4 4H6a4 4 0 0 1-4-4V9a4 4 0 0 1 4-4zM10 9l5 3-5 3z",
-  WhatsApp: "M3 21l1.6-4.6A9 9 0 1 1 8 20zM9 9c0 3 3 6 6 6l1-1.5-2-1-1 1c-1-.5-2-1.5-2.5-2.5l1-1-1-2z",
-  pin: "M12 21s-7-6.2-7-11a7 7 0 0 1 14 0c0 4.8-7 11-7 11zM12 7.5a2.5 2.5 0 1 0 0 5 2.5 2.5 0 0 0 0-5z",
-  dir: "m3 11 18-8-8 18-2-8z",
-  mail: "M3 5h18v14H3zM3 7l9 6 9-6",
-  phone: NAV_ICONS.phone,
+  Instagram: P.instagram, Facebook: P.facebook, YouTube: P.youtube, WhatsApp: P.chat,
+  pin: P.pin, dir: P.dir, mail: P.mail, phone: P.phone,
 };
 
 const EXPLORE = [["/about", "About us"], ["/contact", "Contact us"], ["/menu", "Menu"],

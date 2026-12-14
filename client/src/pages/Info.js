@@ -1,7 +1,7 @@
 import {SITE, fmtPhone} from "../site";
 import {contactLinks, ICONS} from "../components/Footer";
 import {Link} from "react-router-dom";
-import {Arrow, Clock, Icon} from "../components/icons";
+import {Arrow, Clock, Icon, P} from "../components/icons";
 
 const reachUs = [SITE.phone && `call us on ${fmtPhone(SITE.phone)}`,
   SITE.email && `email ${SITE.email}`].filter(Boolean).join(" or ") || "ask our staff at the counter";
@@ -59,8 +59,7 @@ const PRIVACY = [
   ["Contact", `For anything about your data, ${reachUs}.`],
 ];
 
-const TICK = "M5 12.5l4.5 4.5L19 7";
-const TICKET = "M3 7h18v3a2 2 0 0 0 0 4v3H3v-3a2 2 0 0 0 0-4zM14 7v10";
+const {check: TICK, ticket: TICKET} = P;
 const VALUES = [
   [<Clock size={22} />, "Fresh off the tawa", "Every dosa is made when you order it, never kept waiting."],
   [<span className="veg" />, "Pure veg", "A fully vegetarian kitchen, from the batter to the chutneys."],

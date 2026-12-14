@@ -3,7 +3,7 @@ import {Link} from "react-router-dom";
 import {api, loadMe, money, useLoad} from "../api";
 import KeyCard from "../components/KeyCard";
 import {PAID, STATUS, itemsText} from "../orderStatus";
-import {Arrow, Plate} from "../components/icons";
+import {Arrow, Icon, P, Plate} from "../components/icons";
 import {PageSkeleton} from "../components/Skeleton";
 
 const day = (t) => new Date(t).toLocaleDateString("en-IN", {day: "numeric"});
@@ -109,11 +109,7 @@ export default function MyOrders() {
         </KeyCard>
       ) : (
         <section className={`key-banner ${recovery.confirmed ? "safe" : ""}`} aria-label="Recovery key">
-          <svg viewBox="0 0 24 24" width="28" height="28" fill="none" stroke="currentColor" strokeWidth="2"
-            strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-            <path d="M12 3 4 6v6c0 5 3.5 8 8 9 4.5-1 8-4 8-9V6z" />
-            {recovery.confirmed ? <path d="m8.5 12 2.5 2.5 4.5-5" /> : <path d="M12 8v5M12 16h.01" />}
-          </svg>
+          <Icon d={recovery.confirmed ? P.shieldCheck : P.shieldAlert} size={28} />
           <p className="grow">
             <b>{recovery.confirmed ? "Your orders are safe" : "Don't lose your orders"}</b>
             {recovery.confirmed ? "You've saved a recovery key for this account."

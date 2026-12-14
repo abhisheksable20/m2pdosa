@@ -525,12 +525,8 @@ h2.co-title, .co-title h2 { display: flex; align-items: center; justify-content:
 .co-bill { box-shadow: 6px 6px 0 var(--plum); }
 .co-bill h2 { font-size: 20px; }
 .co-packing { border-radius: 14px; background: var(--marigold-tint); padding: 10px 12px; }
-.co-packing summary, .co-packing[open] summary { margin: 0; }
-.co-packing summary::-webkit-details-marker { display: none; }
-.co-packing summary > span:first-child { display: flex; align-items: center; gap: 6px; }
-.co-packing summary small { font-size: 12px; font-weight: 600; color: var(--plum);
-  text-decoration: underline; }
-.co-packing[open] summary small { text-decoration: none; }
+.co-packing p { margin: 0; }
+.co-packing p > span:first-child { display: flex; align-items: center; gap: 6px; }
 .co-packing ul { list-style: none; margin: 8px 0 0; padding: 8px 0 0;
   border-top: 1px dashed #E3C77A; display: grid; gap: 4px; font-size: 13px; }
 

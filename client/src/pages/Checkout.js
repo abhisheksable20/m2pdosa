@@ -193,11 +193,11 @@ export default function Checkout() {
             <h2>Bill</h2>
             <p className="row between"><span>Item total</span><span>{money(total)}</span></p>
             {packing > 0 && (
-              <details className="co-packing">
-                <summary className="row between">
-                  <span><Icon d={P.box} size={16} />Packaging charges<small>Details</small></span>
+              <div className="co-packing">
+                <p className="row between">
+                  <span><Icon d={P.box} size={16} />Packaging charges</span>
                   <span>{money(packing)}</span>
-                </summary>
+                </p>
                 <ul>
                   {packOf.map((l) => (
                     <li key={l.key} className="row between">
@@ -205,7 +205,7 @@ export default function Checkout() {
                     </li>
                   ))}
                 </ul>
-              </details>
+              </div>
             )}
             {!take && packAll > 0 && (
               <p className="muted small">No packaging charge when you eat here.

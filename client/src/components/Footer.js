@@ -3,10 +3,9 @@ import {SITE, tel, wa, fmtPhone} from "../site";
 import {Arrow, Clock, Icon, P} from "./icons";
 
 export const ICONS = {
-  Instagram: P.instagram, Facebook: P.facebook, YouTube: P.youtube, WhatsApp: P.chat,
+  Instagram: P.instagram, Facebook: P.facebook, YouTube: P.youtube, WhatsApp: P.whatsapp,
   pin: P.pin, dir: P.dir, mail: P.mail, phone: P.phone,
 };
-
 const EXPLORE = [["/about", "About us"], ["/contact", "Contact us"], ["/menu", "Menu"],
   ["/my-orders", "My orders"]];
 const LEGAL = [["/terms", "Terms & conditions"], ["/privacy", "Privacy policy"],

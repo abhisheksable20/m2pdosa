@@ -1018,6 +1018,9 @@ h2.co-title, .co-title h2 { display: flex; align-items: center; justify-content:
 .value-ic { flex: none; display: grid; place-items: center; width: 46px; height: 46px; border-radius: 14px;
   background: var(--marigold); color: var(--ink); }
 .value-ic .veg { background: #fff; }
+.wa-logo { color: #25D366; }
+.value-ic.wa { background: #25D366; color: #fff; }
+.value-ic.wa .wa-logo { color: inherit; }
 .value-grid, .steps, .contact-cards { margin: 0; padding: 0; list-style: none; display: grid; gap: 14px;
   grid-template-columns: repeat(auto-fit, minmax(min(100%, 220px), 1fr)); }
 .value-grid li { display: flex; flex-direction: column; gap: 8px; padding: 22px; border-radius: 20px;

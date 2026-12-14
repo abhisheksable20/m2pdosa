@@ -1,11 +1,14 @@
 import {Link, useLocation} from "react-router-dom";
 import {SITE, tel, wa, fmtPhone} from "../site";
-import {Arrow, Clock, Icon, P} from "./icons";
+import {Arrow, Clock, Icon, P, WhatsApp} from "./icons";
 
 export const ICONS = {
-  Instagram: P.instagram, Facebook: P.facebook, YouTube: P.youtube, WhatsApp: P.chat,
+  Instagram: P.instagram, Facebook: P.facebook, YouTube: P.youtube,
   pin: P.pin, dir: P.dir, mail: P.mail, phone: P.phone,
 };
+// Contact and social icons by name; WhatsApp keeps its real logo.
+export const Glyph = ({name, size}) =>
+  name === "WhatsApp" ? <WhatsApp size={size} /> : <Icon d={ICONS[name]} size={size} />;
 
 const EXPLORE = [["/about", "About us"], ["/contact", "Contact us"], ["/menu", "Menu"],
   ["/my-orders", "My orders"]];
@@ -63,7 +66,7 @@ export default function Footer() {
             {actions.length > 0 && (
               <div className="foot-actions">
                 {actions.filter((a) => a.icon !== "mail").map(({icon, label, text, ...a}) => (
-                  <a key={label} {...a}><Icon d={ICONS[icon]} size={22} />{label}</a>
+                  <a key={label} {...a}><Glyph name={icon} size={22} />{label}</a>
                 ))}
               </div>
             )}
@@ -71,7 +74,7 @@ export default function Footer() {
               <div className="foot-social">
                 {social.map(([name, url]) => (
                   <a key={name} href={url} {...ext} aria-label={name}>
-                    <Icon d={ICONS[name]} size={19} />
+                    <Glyph name={name} size={19} />
                   </a>
                 ))}
               </div>

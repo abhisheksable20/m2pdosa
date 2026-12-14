@@ -1,5 +1,5 @@
 import {SITE, fmtPhone} from "../site";
-import {contactLinks, ICONS} from "../components/Footer";
+import {contactLinks, Glyph, ICONS} from "../components/Footer";
 import {Link} from "react-router-dom";
 import {Arrow, Clock, Icon, P} from "../components/icons";
 
@@ -205,7 +205,7 @@ function Contact() {
             <ul className="contact-cards">
               {links.map(({icon, label, text, ...a}) => (
                 <li key={label}><a {...a}>
-                  <span className="value-ic"><Icon d={ICONS[icon]} size={22} /></span>
+                  <span className={`value-ic ${icon === "WhatsApp" ? "wa" : ""}`}><Glyph name={icon} size={22} /></span>
                   <span className="contact-txt"><b>{label}</b>{text}</span>
                   <Arrow size={18} />
                 </a></li>

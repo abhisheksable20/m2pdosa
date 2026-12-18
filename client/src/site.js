@@ -10,7 +10,7 @@ export const SITE = {
   email: "",
   hours: "Open daily · 10 am - 11 pm",        // e.g. "Open daily · 8 am – 11 pm"
   social: {
-    Instagram: "https://www.instagram.com/mumbai2punedosa?utm_source=ig_web_button_share_sheet&gwpx=ZDNlZDc0MzIxNw==",  // full profile links, e.g. "https://instagram.com/yourpage"
+    Instagram: "https://www.instagram.com/mumbai2punedosa",  // full profile link
     Facebook: "",
     YouTube: "",
   },

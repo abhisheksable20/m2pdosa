@@ -19,9 +19,23 @@ const AdminApp = lazy(() => import("./admin/AdminApp"));
 
 const loading = <PageSkeleton />;
 
+const NAME = "Mumbai 2 Pune Dosa";
+const TITLES = {
+  "/menu": "Menu", "/checkout": "Checkout", "/my-orders": "My orders",
+  "/recover": "Find my orders", "/feed-me": "Feed me", "/about": "About us",
+  "/contact": "Contact", "/terms": "Terms", "/privacy": "Privacy",
+  "/refunds": "Refunds",
+};
+
 function Shop() {
   const {pathname} = useLocation();
-  useEffect(() => { window.scrollTo(0, 0); }, [pathname]); // new page starts at the top
+  useEffect(() => {
+    window.scrollTo(0, 0); // new page starts at the top
+    const t = pathname.startsWith("/order/") ? "Your order" : TITLES[pathname];
+    document.title = t ? `${t} · ${NAME}` : `${NAME} · Order dosas online`;
+    document.querySelector("link[rel=canonical]").href =
+      `https://mumbai2punedosa.com${TITLES[pathname] ? pathname : "/"}`;
+  }, [pathname]);
   return (
     <CartProvider>
       <Header />

@@ -9,7 +9,7 @@ export const ICONS = {
 const EXPLORE = [["/about", "About us"], ["/contact", "Contact us"], ["/menu", "Menu"],
   ["/my-orders", "My orders"]];
 const LEGAL = [["/terms", "Terms & conditions"], ["/privacy", "Privacy policy"],
-  ["/refunds", "Refund & cancellation"]];
+  ["/refunds", "Refund & cancellation"], ["/shipping", "Shipping & delivery"]];
 // Pages that already lead to ordering don't need the "See the menu" card.
 const NO_CTA = /^\/(menu|checkout|order\/)/;
 

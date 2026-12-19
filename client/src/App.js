@@ -24,7 +24,7 @@ const TITLES = {
   "/menu": "Menu", "/checkout": "Checkout", "/my-orders": "My orders",
   "/recover": "Find my orders", "/feed-me": "Feed me", "/about": "About us",
   "/contact": "Contact", "/terms": "Terms", "/privacy": "Privacy",
-  "/refunds": "Refunds",
+  "/refunds": "Refunds", "/shipping": "Shipping & delivery",
 };
 
 function Shop() {
@@ -48,7 +48,7 @@ function Shop() {
           <Route path="my-orders" element={<MyOrders />} />
           <Route path="recover" element={<Recover />} />
           <Route path="feed-me" element={<FeedMe />} />
-          {["about", "contact", "terms", "privacy", "refunds"].map((p) => (
+          {["about", "contact", "terms", "privacy", "refunds", "shipping"].map((p) => (
             <Route key={p} path={p} element={<Info page={p} />} />))}
           <Route path="*" element={<Home />} />
         </Routes>

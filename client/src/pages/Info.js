@@ -6,16 +6,28 @@ import {Arrow, Clock, Icon, P} from "../components/icons";
 const reachUs = [SITE.phone && `call us on ${fmtPhone(SITE.phone)}`,
   SITE.email && `email ${SITE.email}`].filter(Boolean).join(" or ") || "ask our staff at the counter";
 
+const owner = SITE.legalName && SITE.legalName !== SITE.name ?
+  `${SITE.name} (operated by ${SITE.legalName})` : SITE.name;
+const where = SITE.address ? `, ${SITE.address}` : "";
+const PAY = `Online payments are processed securely by Razorpay Software Private Limited,
+  an RBI-authorised payment aggregator.`;
+
 const TERMS = [
-  ["Using this website", `These terms apply when you order from ${SITE.name} through this
-    website. By placing an order you agree to them. You don't need an account: your phone
-    or browser remembers your orders.`],
+  ["Who we are", `This website is run by ${owner}${where}. These terms apply when you order
+    through it. By placing an order you agree to them.`],
   ["Your order", `An order is a request until our kitchen accepts it. We may decline an
     order, for example when a dish runs out, the kitchen is too busy or we are closed.
-    Check your order before sending it.`],
-  ["Prices and payment", `Prices are in Indian rupees and include taxes. Once your order is
-    accepted, pay by UPI or cash. We start cooking after your payment is confirmed. Never
-    share your UPI PIN with anyone, including our staff.`],
+    Check your order before sending it. You don't need an account: your phone or browser
+    remembers your orders.`],
+  ["Prices", `Prices are in Indian rupees (INR) and include applicable taxes. Takeaway orders
+    may include a packaging charge, shown on each dish and in your bill before you order.`],
+  ["Payment", `Once your order is accepted, pay online by UPI or in cash at the counter.
+    ${PAY} We start cooking after your payment is confirmed. We never see or store your UPI
+    PIN, card or bank details. Never share your UPI PIN or OTP with anyone, including our
+    staff.`],
+  ["Dine-in and takeaway", `We don't deliver. Your food is served at the restaurant or packed
+    for takeaway and handed over at the counter. Our Shipping & delivery policy has the
+    details.`],
   ["I'm Hungry", `When the wait is long you can pay a small extra fee, shown before you
     order, to move your order ahead in the queue. It speeds things up but doesn't promise
     an exact time.`],
@@ -23,40 +35,68 @@ const TERMS = [
     kitchen is busy.`],
   ["Cancellations and refunds", `You can cancel before cooking starts. If we can't serve an
     order you've paid for, you get the full amount back. Our Refund & cancellation policy
-    has the details.`],
+    has the details and timelines.`],
   ["Food and allergies", `Our kitchen is pure vegetarian, but dishes may contain dairy, nuts,
     gluten, soy or other allergens. If you have an allergy, tell our staff before ordering.`],
   ["Ratings", `Ratings should be honest and about dishes you've had. We may remove abusive
     or fake ones.`],
   ["Recovery key", `Your recovery key brings your order history back on a new phone. Keep it
     private: anyone with it can see your orders.`],
-  ["Fair use", `Don't place fake orders or try to misuse the website. We may block
-    orders that look like abuse.`],
+  ["Fair use", `Don't place fake orders or try to misuse the website or payments. We may
+    block orders that look like abuse or fraud.`],
+  ["Our responsibility", `We take care to keep the website working and the information on it
+    correct, but it may sometimes be unavailable. Our liability for any order is limited to
+    the amount you paid for it.`],
+  ["Governing law", `These terms are governed by the laws of India. Any dispute is subject
+    to the courts in Pune, Maharashtra.`],
   ["Changes", `We may update these terms. The date at the top shows the latest version.`],
-  ["Questions", `For anything about these terms, ${reachUs}.`],
+  ["Questions and complaints", `For anything about these terms or an order, ${reachUs}. We
+    reply within 2 working days.`],
 ];
 
 const PRIVACY = [
+  ["Who we are", `${owner}${where} collects and uses the details below. This policy explains
+    what we collect and why.`],
   ["What we collect", `The name you give with an order, your phone number if you add it, your
     table and notes, the dishes you order and the ratings you leave. A small cookie keeps
     you signed in so you can see your orders. We don't use advertising or tracking cookies.`],
   ["Why we use it", `To make your order, call you when it's ready, show your past orders,
     suggest dishes in Feed me, and see which dishes people like so we can improve the menu.`],
-  ["Payments", `You pay with your own UPI app or in cash. We never see your UPI PIN, bank
-    details or card numbers.`],
+  ["Payments", `${PAY} When you pay online, Razorpay collects the details needed for the
+    payment, such as your UPI ID, under its own privacy policy. We only receive the payment
+    status, amount and reference number. We never see or store your UPI PIN, card or bank
+    details.`],
   ["Recovery key", `We store only a scrambled version (a hash) of your recovery key, so even
     we can't read it.`],
   ["Who can see it", `Our staff see your name, phone and order so they can serve you. Your
-    data is stored securely with Google Firebase. We never sell your data or share it for
-    marketing.`],
+    data is stored securely with Google Firebase. Payment details are shared with Razorpay
+    only to process your payment. We never sell your data or share it for marketing.`],
   ["Spam protection", `Your internet address is checked for a short time to stop spam
     orders. It isn't saved with your order.`],
   ["How long we keep it", `We keep your order history so you can see it later and for our
-    accounts. Ask us any time and we'll delete your personal details.`],
+    accounts and tax records. Ask us any time and we'll delete your personal details,
+    except what the law requires us to keep.`],
   ["Your choices", `You can order without giving a phone number. You can ask us to show,
     correct or delete the details we hold about you.`],
   ["Changes", `We may update this policy. The date at the top shows the latest version.`],
-  ["Contact", `For anything about your data, ${reachUs}.`],
+  ["Contact", `For anything about your data, ${reachUs}. We reply within 2 working days.`],
+];
+
+const SHIPPING = [
+  ["No home delivery", `We don't ship or deliver orders. Every order placed on this website
+    is served at our restaurant${where}.`],
+  ["Dine-in", `Order from your table. When your token is called, collect your food at the
+    counter and enjoy it at the restaurant.`],
+  ["Takeaway", `Choose Takeaway at checkout. We pack your food and hand it over at the
+    counter when your token is called. A packaging charge may apply, shown before you
+    order.`],
+  ["When it's ready", `Dishes are made fresh after your payment is confirmed, usually within
+    10 to 30 minutes depending on how busy the kitchen is. Your order page shows your token
+    and its place in the queue.`],
+  ["Collecting your order", `Please collect your order on the same day, while we're open.
+    Food left uncollected can't be kept or refunded once it has been made.`],
+  ["No shipping charges", `As we don't deliver, there are no shipping or delivery charges.`],
+  ["Questions", `For anything about your order, ${reachUs}.`],
 ];
 
 const {check: TICK, ticket: TICKET} = P;
@@ -103,16 +143,20 @@ const REFUNDS = [
     staff to cancel it and we'll refund the full amount.`],
   ["Once cooking has started", `Every dish is made fresh for you, so an order can't be
     cancelled once it's on the tawa.`],
-  ["If we can't serve you", `If a dish runs out or we can't complete your order for any
-    reason, we refund what you paid for it in full.`],
+  ["If we can't serve you", `If we decline your order after you've paid, a dish runs out or
+    we can't complete it for any reason, we refund what you paid for it in full.`],
   ["Wrong or unsatisfactory food", `If you get the wrong dish or something isn't right, tell
     us at the counter straight away. We'll remake it, or refund it if we can't.`],
   ["I'm Hungry fee", `The priority fee is refunded together with the order if we cancel or
     can't serve it. It isn't refunded because the food took longer than estimated, as wait
     times are estimates.`],
-  ["How refunds are paid", `Cash payments are refunded in cash at the counter. UPI and other
-    online payments go back to the same account you paid from, usually within 5 to 7 working
-    days depending on your bank.`],
+  ["How refunds are paid", `Cash payments are refunded in cash at the counter. Online
+    payments are refunded through Razorpay to the same UPI account or payment method you
+    paid with. We start the refund within 2 working days of approving it, and it usually
+    reaches your account within 5 to 7 working days, depending on your bank.`],
+  ["Double or failed payments", `If money left your account but the order shows unpaid, or
+    you were charged twice, it's returned automatically, usually within 5 to 7 working
+    days. If it hasn't arrived by then, contact us with your token number.`],
   ["Questions about a refund", `Show your token number at the counter, or ${reachUs}.`],
 ];
 
@@ -128,7 +172,11 @@ const LEGAL = {
   refunds: {title: "Refund & cancellation policy", sections: REFUNDS,
     intro: "When you can cancel, and how you get your money back.",
     short: ["Free to cancel before cooking starts", "Full refund if we can't serve you",
-      "UPI refunds go back to your account"]},
+      "Refunds within 5 to 7 working days"]},
+  shipping: {title: "Shipping & delivery policy", sections: SHIPPING,
+    intro: "How you get your food: at our restaurant, dine-in or takeaway.",
+    short: ["No home delivery", "Dine-in or takeaway at the counter",
+      "Made fresh, usually in 10 to 30 minutes"]},
 };
 
 function Legal({page}) {

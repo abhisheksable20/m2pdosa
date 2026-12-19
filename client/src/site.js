@@ -2,6 +2,7 @@
 // Leave a value empty ("") to hide it everywhere.
 export const SITE = {
   name: "Mumbai 2 Pune Dosa",
+  legalName: "",              // registered business or owner name, as in your Razorpay KYC
   tagline: "Street-style dosas from Mumbai, made fresh on the tawa in Pune.",
   address: "Streets of Europe, 24, Maan Rd, Phase 1, Rajiv Gandhi Infotech Park, Pune, Maharashtra 411057",      // e.g. "Shop 4, FC Road, Shivajinagar, Pune 411005"
   mapsUrl: "https://maps.app.goo.gl/vSq1tusxFzCFpFuz8",      // Google Maps share link for the shop
@@ -14,7 +15,7 @@ export const SITE = {
     Facebook: "",
     YouTube: "",
   },
-  legalUpdated: "12 December 2026",
+  legalUpdated: "19 December 2026",
 };
 
 export const tel = (n) => `tel:+91${n}`;

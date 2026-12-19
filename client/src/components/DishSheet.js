@@ -35,7 +35,7 @@ export default function DishSheet({item, best, myStars, quick, onAdd, onClose}) 
       onClose={onClose} onClick={(e) => e.target === ref.current && onClose()}>
       {quick ? (
         <div className="sheet-body">
-          <div className="row between">
+          <div className="sheet-head">
             <div>
               <h2>{item.name}</h2>
               <p className="muted small">How would you like it?</p>

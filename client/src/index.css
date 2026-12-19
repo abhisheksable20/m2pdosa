@@ -1172,6 +1172,9 @@ h2.co-title, .co-title h2 { display: flex; align-items: center; justify-content:
 .jain-always input { width: 20px; height: 20px; margin: 0; accent-color: var(--jain); }
 .sheet.quick { max-width: 480px; }
 .sheet.quick .sheet-body h2 { font-size: 22px; }
+/* Long dish names wrap beside the close button instead of pushing it down. */
+.sheet-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; }
+.sheet-head > div { flex: 1; min-width: 0; overflow-wrap: anywhere; }
 .sheet-close.static { position: static; flex: none; }
 .dish-add.in, .add-round.in { background: var(--marigold); color: var(--ink); }
 .add-round.in { font: 800 16px var(--display); border: 2px solid var(--ink); }

@@ -5,7 +5,7 @@ const {newSession, setCookie} = require("./session");
 const {newKey} = require("./recovery");
 const {catalog, activeOrders, clearQueue, finalPrice, waitMinutes, hungryFee} =
   require("./catalog");
-const paytm = require("./paytm");
+const razorpay = require("./razorpay");
 
 const PAID = ["preparing", "ready", "served"];
 const ORDER_ID = /^[-\w]{20}$/;
@@ -136,11 +136,11 @@ const get = async (req, res) => {
   const o = i >= 0 && queue[i].status !== "accepted" ? queue[i] :
     (await db.ref(`orders/${id}`).get()).val();
   if (!o || o.uid !== req.uid) return notFound();
-  // Waiting on an online payment: ask Paytm, then answer with the new state.
-  if (await paytm.recheck(id, o)) return get(req, res);
+  // Waiting on an online payment: ask Razorpay, then answer with the new state.
+  if (await razorpay.recheck(id, o)) return get(req, res);
   // eslint-disable-next-line no-unused-vars
-  const {uid, id: _, paytm: __, payTries: ___, ...order} = o;
-  if (o.status === "accepted") order.payOnline = paytm.enabled;
+  const {uid, id: _, rzp, rzpAt, ...order} = o;
+  if (o.status === "accepted") order.payOnline = razorpay.enabled;
   if (o.active) {
     const upToMine = i < 0 ? [...queue, o] : queue.slice(0, i + 1);
     order.ahead = upToMine.length - 1;
@@ -165,7 +165,7 @@ const me = async (req, res) => {
   const orders = [];
   snap.forEach((s) => {
     // eslint-disable-next-line no-unused-vars
-    const {uid, paytm, payTries, ...o} = s.val();
+    const {uid, rzp, rzpAt, ...o} = s.val();
     orders.push({id: s.key, ...o});
   });
   orders.sort((a, b) => b.createdAt - a.createdAt);

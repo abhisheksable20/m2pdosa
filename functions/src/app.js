@@ -7,7 +7,7 @@ const orders = require("./orders");
 const {feedMe} = require("./feedme");
 const recovery = require("./recovery");
 const adminApi = require("./admin");
-const paytm = require("./paytm");
+const razorpay = require("./razorpay");
 
 // Cloud Functions doesn't always fill in req.ip.
 const clientIp = (req) => req.ip ||
@@ -34,10 +34,11 @@ api.get("/kitchen", getKitchen);
 api.post("/orders", limit(20, 60), session(false), orders.create);
 api.get("/orders/:id", session(true), orders.get);
 api.post("/orders/:id/rate", limit(60, 60), session(true), orders.rate);
-api.post("/orders/:id/pay", limit(20, 60), session(true), paytm.start);
-api.post("/orders/:id/pay/check", limit(60, 15), session(true), paytm.check);
-api.post("/paytm/notify", limit(120, 15), paytm.notify);
-api.post("/paytm/callback", limit(120, 15), paytm.callback);
+api.post("/orders/:id/pay", limit(20, 60), session(true), razorpay.start);
+api.post("/orders/:id/pay/verify", limit(60, 15), session(true),
+    razorpay.verify);
+api.post("/orders/:id/pay/check", limit(60, 15), session(true),
+    razorpay.check);
 api.get("/me", session(true), orders.me);
 api.post("/feedme", limit(60, 15), session(false), feedMe);
 api.post("/recovery/create", limit(10, 60), session(true), recovery.create);

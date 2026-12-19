@@ -26,24 +26,15 @@ const headline = (o) => ({
 const when = (t) => new Date(t).toLocaleString("en-IN",
   {weekday: "short", hour: "numeric", minute: "2-digit"});
 
-// Paytm's checkout script, loaded only when someone pays.
-const loadPaytm = (host, mid) => new Promise((resolve, reject) => {
-  const fail = () => reject(new Error("Couldn't open UPI payment. Check your internet and try again."));
-  const timer = setTimeout(fail, 20000);
-  const ready = () => {
-    if (!window.Paytm?.CheckoutJS) return fail();
-    window.Paytm.CheckoutJS.onLoad(() => {
-      clearTimeout(timer);
-      resolve();
-    });
-  };
-  if (window.Paytm?.CheckoutJS) return ready();
+// Razorpay's checkout script, loaded only when someone pays.
+const loadRazorpay = () => new Promise((resolve, reject) => {
+  if (window.Razorpay) return resolve();
   const s = document.createElement("script");
-  s.src = `${host}/merchantpgpui/checkoutjs/merchants/${mid}.js`;
-  s.onload = ready;
+  s.src = "https://checkout.razorpay.com/v1/checkout.js";
+  s.onload = resolve;
   s.onerror = () => {
     s.remove();
-    fail();
+    reject(new Error("Couldn't open UPI payment. Check your internet and try again."));
   };
   document.body.appendChild(s);
 });
@@ -153,34 +144,43 @@ export default function Order() {
     api(`/orders/${id}/rate`, {dish, stars})
         .then(forgetMe, (err) => setRateMsg(err.message));
   };
-  // Opens Paytm's window for the exact amount; the server then checks with
-  // Paytm that the money arrived before the order goes on the tawa.
+  // Opens Razorpay's window for the exact amount; the server then checks with
+  // Razorpay that the money arrived before the order goes on the tawa.
   const payNow = async () => {
     setPaying(true);
     setPayMsg("");
-    const check = () => {
-      window.Paytm.CheckoutJS.close();
-      api(`/orders/${id}/pay/check`, {}).then(({paid}) => {
-        if (!paid) setPayMsg("Payment not received yet. If money left your account, this page updates in a minute.");
-      }, (err) => setPayMsg(err.message)).finally(() => {
-        setPaying(false);
-        setRefresh((n) => n + 1);
-      });
-    };
+    let failed = "";
+    const finish = (path, body) => api(`/orders/${id}/pay/${path}`, body).then(({paid}) => {
+      if (!paid) setPayMsg(failed || "Payment not received yet. If money left your account, this page updates in a minute.");
+    }, (err) => setPayMsg(err.message)).finally(() => {
+      setPaying(false);
+      setRefresh((n) => n + 1);
+    });
     try {
-      const p = await api(`/orders/${id}/pay`, {});
-      await loadPaytm(p.host, p.mid);
-      await window.Paytm.CheckoutJS.init({
-        root: "",
-        flow: "DEFAULT",
-        data: {orderId: p.orderId, token: p.token, tokenType: "TXN_TOKEN", amount: p.amount},
-        merchant: {redirect: false},
-        handler: {
-          transactionStatus: check,
-          notifyMerchant: (event) => event === "APP_CLOSED" && check(),
-        },
+      const [p] = await Promise.all([api(`/orders/${id}/pay`, {}), loadRazorpay()]);
+      const rzp = new window.Razorpay({
+        key: p.key,
+        order_id: p.orderId,
+        amount: p.amount,
+        currency: p.currency,
+        name: "Mumbai 2 Pune Dosa",
+        description: `Token ${order.token}`,
+        image: `${window.location.origin}/icon-192.png`,
+        prefill: order.phone ? {contact: `+91${order.phone}`} : {},
+        theme: {color: "#5F2E70"},
+        config: {display: {
+          blocks: {upi: {name: "Pay with any UPI app", instruments: [{method: "upi"}]}},
+          sequence: ["block.upi"],
+          preferences: {show_default_blocks: false},
+        }},
+        handler: (r) => finish("verify", r),
+        modal: {ondismiss: () => finish("check", {})},
       });
-      window.Paytm.CheckoutJS.invoke();
+      // The window stays open to try again; remember why for if they close it.
+      rzp.on("payment.failed", (r) => {
+        failed = `Payment failed: ${r.error?.description || "please try again"}.`;
+      });
+      rzp.open();
     } catch (err) {
       setPayMsg(err.message || "Couldn't open UPI payment. Please pay at the counter.");
       setPaying(false);
@@ -247,7 +247,7 @@ export default function Order() {
             <button className="btn btn-pay block" onClick={payNow} disabled={paying}>
               {paying ? "Waiting for payment…" : `Pay ${money(order.total)} with UPI`}
             </button>
-            <p className="pay-apps">Google Pay, PhonePe, Paytm or any UPI app. It goes on the tawa as soon as it's paid.</p>
+            <p className="pay-apps">Google Pay, PhonePe, Paytm or any UPI app, secured by Razorpay. It goes on the tawa as soon as it's paid.</p>
             {payMsg && <p className="pay-msg" role="alert">{payMsg}</p>}
             <p className="pay-or"><span>or pay at the counter</span></p>
           </>}

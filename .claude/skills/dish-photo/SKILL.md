@@ -32,6 +32,14 @@ full-width popup. So keep the dish in the middle of the frame and don't crop it 
 
 ## Notes
 
+- **Cut-outs** (background removed, transparent): the script detects them
+  itself. It keeps the transparency in the WebP, trims to the food and centres
+  it on a square, so square thumbnails show every piece and the site's marigold
+  photo boxes show behind it. It leaves brightness alone (no plate to judge by)
+  and only adds colour and sharpness. The before/after shows it on marigold, as
+  on the site. Look for leftover background specks the removal tool missed, and
+  tell the user.
+
 - Aim for a WebP under ~120 KB. Busy textures (grated cheese, chips) compress
   less, and ~90–100 KB at 800px is normal for those.
 - Don't change the food's look beyond light, colour and sharpness: no AI

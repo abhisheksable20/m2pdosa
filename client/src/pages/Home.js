@@ -108,8 +108,18 @@ export default function Home() {
   const promo = byId.get(menu.data?.promotedId);
   const best = (menu.data?.bestIds || []).map((id) => byId.get(id))
     .filter(Boolean);
+  // One tile per category: dish count, starting price and a photo, preferring
+  // a best seller's photo so the tile shows what people actually order.
+  const bestRank = new Map(best.map((b, n) => [b.id, n]));
   const sections = new Map();
-  for (const i of items) sections.set(i.category, (sections.get(i.category) || 0) + 1);
+  for (const i of items) {
+    const s = sections.get(i.category) || {count: 0, from: Infinity, img: "", rank: Infinity};
+    s.count += 1;
+    if (typeof i.finalPrice === "number") s.from = Math.min(s.from, i.finalPrice);
+    const rank = bestRank.has(i.id) ? bestRank.get(i.id) : best.length;
+    if (i.img && (!s.img || rank < s.rank)) Object.assign(s, {img: i.img, rank});
+    sections.set(i.category, s);
+  }
 
   const orderAgain = (items) => {
     for (const l of items) change(cartKey(l.id, l.jain), l.qty);
@@ -201,10 +211,15 @@ export default function Home() {
             <section className="stack-sm" aria-labelledby="cat-h">
               <h2 id="cat-h">Pick your craving</h2>
               <div className="cravings">
-                {[...sections].map(([name, count]) => (
+                {[...sections].map(([name, {count, from, img}]) => (
                   <Link key={name} to={`/menu?cat=${encodeURIComponent(name)}`}
                     aria-label={`${name}, ${count} dishes`}>
-                    <b>{count}</b>{name}
+                    <b>{count}</b>
+                    <span className="craving-name">{name}</span>
+                    {from < Infinity && <span className="craving-from">from {money(from)}</span>}
+                    <span className="craving-go" aria-hidden="true"><Arrow /></span>
+                    {img ? <img src={img} alt="" loading="lazy" /> :
+                      <span className="craving-plate" aria-hidden="true" />}
                   </Link>
                 ))}
               </div>

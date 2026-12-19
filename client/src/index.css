@@ -299,16 +299,31 @@ th { border-top: 0; font-size: 13px; color: var(--muted); }
 
 /* Section tiles */
 .cravings { display: grid; gap: 12px; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); }
-.cravings a { min-height: 120px; padding: 16px; display: flex; flex-direction: column;
-  justify-content: space-between; border: 2px solid var(--ink); border-radius: 20px;
-  text-decoration: none; font: 600 15px var(--display); color: var(--ink); background: #fff; }
-.cravings b { font: 800 34px/1 var(--display); color: var(--plum); }
+.cravings a { position: relative; overflow: hidden; min-height: 168px; padding: 14px;
+  display: flex; flex-direction: column; border: 2px solid var(--ink); border-radius: 20px;
+  box-shadow: 4px 4px 0 var(--ink); text-decoration: none; color: var(--ink); background: #fff;
+  transition: transform 0.12s, box-shadow 0.12s; }
+.cravings a:active { transform: translate(2px, 2px); box-shadow: 2px 2px 0 var(--ink); }
+.cravings b { font: 800 34px/1 var(--display); color: var(--plum); padding-right: 40px; }
+.craving-name { position: relative; z-index: 1; margin-top: 6px; font: 700 14px/1.2 var(--display); }
+.craving-from { position: relative; z-index: 1; margin-top: 2px; font: 600 11px var(--display); opacity: 0.8; }
+.craving-go { position: absolute; top: 12px; right: 12px; width: 30px; height: 30px; display: grid;
+  place-items: center; border-radius: 50%; background: var(--ink); color: #fff; }
+.cravings a img { position: absolute; right: -18px; bottom: -22px; width: 112px; height: 112px;
+  object-fit: contain; filter: drop-shadow(0 6px 6px rgb(0 0 0 / 0.3)); pointer-events: none; }
+/* Until a category has a photo: a faint plate where the dish would sit. */
+.craving-plate { position: absolute; right: -20px; bottom: -24px; width: 96px; height: 96px;
+  border: 10px solid currentColor; border-radius: 50%; opacity: 0.14; }
+.craving-plate::after { content: ""; position: absolute; inset: 16px; border: 3px dashed currentColor;
+  border-radius: 50%; }
 .cravings a:nth-child(4n+1) { background: var(--marigold); }
 .cravings a:nth-child(4n+1) b { color: var(--ink); }
 .cravings a:nth-child(4n+2), .cravings a:nth-child(4n) { color: #fff; }
 .cravings a:nth-child(4n+2) { background: var(--plum); }
 .cravings a:nth-child(4n) { background: var(--plum-dark); }
 .cravings a:nth-child(4n+2) b, .cravings a:nth-child(4n) b { color: var(--marigold); }
+.cravings a:nth-child(4n+2) .craving-go, .cravings a:nth-child(4n) .craving-go {
+  background: var(--marigold); color: var(--ink); }
 
 /* How it works */
 .how { background: var(--plum-dark); color: #fff; border-radius: 24px; padding: 22px;

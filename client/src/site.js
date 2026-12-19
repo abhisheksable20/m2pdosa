@@ -2,13 +2,13 @@
 // Leave a value empty ("") to hide it everywhere.
 export const SITE = {
   name: "Mumbai 2 Pune Dosa",
-  legalName: "",              // registered business or owner name, as in your Razorpay KYC
+  legalName: "Asha Suresh Sable",              // registered business or owner name, as in your Razorpay KYC
   tagline: "Street-style dosas from Mumbai, made fresh on the tawa in Pune.",
   address: "Streets of Europe, 24, Maan Rd, Phase 1, Rajiv Gandhi Infotech Park, Pune, Maharashtra 411057",      // e.g. "Shop 4, FC Road, Shivajinagar, Pune 411005"
   mapsUrl: "https://maps.app.goo.gl/vSq1tusxFzCFpFuz8",      // Google Maps share link for the shop
   phone: "9326242159",        // 10 digits, e.g. "9876543210"
   whatsapp: "9326242159",     // 10 digits; often the same as phone
-  email: "",
+  email: "mumbai2pune84@gmail.com",
   hours: "Open daily · 10 am - 11 pm",        // e.g. "Open daily · 8 am – 11 pm"
   social: {
     Instagram: "https://www.instagram.com/mumbai2punedosa",  // full profile link

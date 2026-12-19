@@ -19,6 +19,46 @@ from PIL import Image, ImageEnhance, ImageFilter, ImageOps
 
 WIDTH = 800          # big enough for the 250px-tall dish popup on 3x phone screens
 WEBP_Q, JPEG_Q = 78, 80
+MAX_KB, SMALL_WIDTH = 120, 640  # over this, step down to 640px
+
+
+def drop_strays(alpha):
+    """Clear small opaque blobs that don't touch the food: watermark sparkles and
+    specks the background remover left behind. Crumbs on or right next to the
+    food, and separate bowls or plates, are kept."""
+    scale = 300 / max(alpha.size)
+    w, h = max(1, round(alpha.width * scale)), max(1, round(alpha.height * scale))
+    small = alpha.resize((w, h)).point(lambda v: 1 if v > 40 else 0)
+    px, seen, blobs = small.load(), set(), []
+    for y in range(h):
+        for x in range(w):
+            if not px[x, y] or (x, y) in seen:
+                continue
+            stack, cells = [(x, y)], []
+            seen.add((x, y))
+            while stack:
+                cx, cy = stack.pop()
+                cells.append((cx, cy))
+                for nx, ny in ((cx + 1, cy), (cx - 1, cy), (cx, cy + 1), (cx, cy - 1)):
+                    if 0 <= nx < w and 0 <= ny < h and px[nx, ny] and (nx, ny) not in seen:
+                        seen.add((nx, ny))
+                        stack.append((nx, ny))
+            blobs.append(cells)
+    total = sum(len(c) for c in blobs)
+    big = Image.new("L", (w, h), 0)
+    bp = big.load()
+    for cells in blobs:
+        if len(cells) >= total * 0.005:
+            for c in cells:
+                bp[c] = 255
+    near = big.filter(ImageFilter.MaxFilter(9)).load()  # food plus ~4 cells around it
+    alpha = alpha.copy()
+    for cells in blobs:
+        if len(cells) < total * 0.005 and not any(near[c] for c in cells):
+            xs, ys = [c[0] for c in cells], [c[1] for c in cells]
+            box = [round(v / scale) for v in (min(xs) - 1, min(ys) - 1, max(xs) + 2, max(ys) + 2)]
+            alpha.paste(0, box)
+    return alpha
 
 
 def exposure_gain(im):
@@ -65,6 +105,8 @@ def main():
         rgba = src.convert("RGBA")
         alpha = rgba.getchannel("A")
         if alpha.getextrema()[0] < 250:  # a real cut-out
+            alpha = drop_strays(alpha)
+            rgba.putalpha(alpha)
             box = alpha.point(lambda v: 255 if v > 16 else 0).getbbox()
             rgba = rgba.crop(box)
             side = round(max(rgba.size) * 1.06)  # a little breathing room
@@ -86,6 +128,10 @@ def main():
     os.makedirs(a.out, exist_ok=True)
     webp, jpg = f"{a.out}/{a.slug}.webp", f"{a.out}/{a.slug}.jpg"
     im.save(webp, "WEBP", quality=WEBP_Q, method=6)
+    if os.path.getsize(webp) > MAX_KB * 1024 and im.width > SMALL_WIDTH:
+        # Busy, edge-to-edge toppings: 640px still covers the 560px-wide popup.
+        im = im.resize((SMALL_WIDTH, round(im.height * SMALL_WIDTH / im.width)), Image.LANCZOS)
+        im.save(webp, "WEBP", quality=76, method=6)
     flat = im
     if alpha:
         flat = Image.new("RGB", im.size, "white")

@@ -37,11 +37,16 @@ full-width popup. So keep the dish in the middle of the frame and don't crop it 
   it on a square, so square thumbnails show every piece and the site's marigold
   photo boxes show behind it. It leaves brightness alone (no plate to judge by)
   and only adds colour and sharpness. The before/after shows it on marigold, as
-  on the site. Look for leftover background specks the removal tool missed, and
-  tell the user.
+  on the site. It also clears small loose specks that don't touch the food
+  (background-removal leftovers, watermark sparkles such as Gemini's ✦ in a
+  corner) so they don't throw the centring off. Still look at the result for
+  leftovers touching the food, and tell the user.
+- **Several photos at once:** if the user gives no names, use short
+  descriptive slugs, lay all results out on one marigold contact sheet to check
+  them, and give the user the list to match to their menu names.
 
-- Aim for a WebP under ~120 KB. Busy textures (grated cheese, chips) compress
-  less, and ~90–100 KB at 800px is normal for those.
+- WebPs over ~120 KB (edge-to-edge toppings) are remade at 640px by the
+  script itself, which still covers the 560px-wide popup.
 - Don't change the food's look beyond light, colour and sharpness: no AI
   retouching, no added items. It's a real menu photo.
 - An image under 800px wide stays at its own size; tell the user a larger

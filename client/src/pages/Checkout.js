@@ -6,11 +6,18 @@ import {prepText} from "../components/DishRow";
 import {Arrow, Clock, Icon, P, Plate, Trash} from "../components/icons";
 import Stepper from "../components/Stepper";
 import {JainTag} from "../components/Jain";
+import PolicySheet from "../components/PolicySheet";
+import {SITE} from "../site";
 
 const PAYS = [
   ["cash", "Cash at counter", "Pay at the counter once we accept"],
   ["upi", "UPI", "Pay by UPI once we accept"],
 ];
+
+// Asked once, on the first order. Agreeing again is only needed after the
+// policies change, because the saved value is their "updated" date.
+const AGREE_POINTS = ["Pay only after we accept your order",
+  "Full refund if we can't serve you", "We never sell your data"];
 
 export default function Checkout() {
   const navigate = useNavigate();
@@ -25,6 +32,9 @@ export default function Checkout() {
   });
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
+  const [mustAgree] = useState(() => store.get("agreed") !== SITE.legalUpdated);
+  const [agreed, setAgreed] = useState(false);
+  const [policy, setPolicy] = useState(null); // tab open in the policy sheet
 
   const set = (k) => (e) => setForm({...form, [k]: e.target.value});
   const {lines, dropped, total} = cartLines(cart, menu?.items || []);
@@ -52,6 +62,7 @@ export default function Checkout() {
         ...(rush && {hungry: true, hungryFee: fast.fee}),
       });
       store.set("hasAccount", "1");
+      if (mustAgree) store.set("agreed", SITE.legalUpdated);
       forgetMe();
       store.set("name", form.name);
       store.set("phone", form.phone);
@@ -213,15 +224,36 @@ export default function Checkout() {
             )}
             {rush && <p className="row between"><span>⚡ I'm Hungry</span><span>{money(fast.fee)}</span></p>}
             <p className="row between total"><span>To pay</span><span>{money(toPay)}</span></p>
+            {mustAgree && (
+              <div className={`co-agree ${agreed ? "on" : ""}`}>
+                <b>Before your first order</b>
+                <ul>{AGREE_POINTS.map((t) => <li key={t}>{t}</li>)}</ul>
+                <label>
+                  <input type="checkbox" checked={agreed} onChange={(e) => setAgreed(e.target.checked)} />
+                  <span>I agree to the{" "}
+                    <button type="button" className="link" onClick={() => setPolicy("terms")}>Terms</button> and{" "}
+                    <button type="button" className="link" onClick={() => setPolicy("privacy")}>Privacy policy</button>,
+                    and I've read the{" "}
+                    <button type="button" className="link" onClick={() => setPolicy("refunds")}>Refund policy</button>.
+                  </span>
+                </label>
+              </div>
+            )}
             {error && <p className="error" role="alert">{error}</p>}
-            <button form="checkout" className="btn btn-primary block" disabled={busy || !menu}>
+            <button form="checkout" className="btn btn-primary block"
+              disabled={busy || !menu || (mustAgree && !agreed)}>
               {busy ? "Sending…" : `Send order · ${money(toPay)}`}
             </button>
+            {mustAgree && !agreed && <p className="muted small center">Tick the box above to send your order.</p>}
             <p className="muted small center">The kitchen accepts your order first.
               Then you pay and we start cooking.</p>
           </div>
         </aside>
       </div>
+      {policy && (
+        <PolicySheet tab={policy} onClose={() => setPolicy(null)}
+          onAgree={() => { setAgreed(true); setPolicy(null); }} />
+      )}
     </main>
   );
 }

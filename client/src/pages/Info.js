@@ -160,7 +160,7 @@ const REFUNDS = [
   ["Questions about a refund", `Show your token number at the counter, or ${reachUs}.`],
 ];
 
-const LEGAL = {
+export const LEGAL = {
   terms: {title: "Terms & conditions", sections: TERMS,
     intro: "The simple rules for ordering from your table.",
     short: ["Pay only after we accept your order", "Full refund if we can't serve you",

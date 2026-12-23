@@ -4,18 +4,18 @@
 const crypto = require("crypto");
 const logger = require("firebase-functions/logger");
 const {defineSecret} = require("firebase-functions/params");
-const {db} = require("./db");
+const {db, ownOrder} = require("./db");
 const {clearQueue} = require("./catalog");
 const {recordSale} = require("./sales");
 
 const keySecret = defineSecret("RAZORPAY_KEY_SECRET");
+const secret = () => keySecret.value().trim();
 // Public Key ID (not secret), set in functions/.env.mumbaipunedosa.
 const KEY_ID = process.env.RAZORPAY_KEY_ID || "";
-const ORDER_ID = /^[-\w]{20}$/;
 const OPEN_MS = 30 * 60 * 1000; // How long a payment is looked for.
 
 const call = async (path, body) => {
-  const auth = Buffer.from(`${KEY_ID}:${keySecret.value().trim()}`)
+  const auth = Buffer.from(`${KEY_ID}:${secret()}`)
       .toString("base64");
   const res = await fetch(`https://api.razorpay.com/v1${path}`, {
     method: body ? "POST" : "GET",
@@ -36,18 +36,13 @@ const call = async (path, body) => {
 };
 
 // The signed-in customer's own order, or null.
-const mine = async (req) => {
-  const id = req.params.id;
-  const o = ORDER_ID.test(id) && (await db.ref(`orders/${id}`).get()).val();
-  return o && o.uid === req.uid ? o : null;
-};
+const mine = (req) => ownOrder(req.params.id, req.uid);
 
-// Asks Razorpay whether the order's payment arrived in full. If so, the order
-// is marked paid and goes on the tawa. Returns true if it's paid.
-const confirm = async (id) => {
+// Asks Razorpay whether order `o` (just read by the caller) was paid in full.
+// If so, the order is marked paid and goes on the tawa. Returns true if paid.
+const confirm = async (id, o) => {
   const ref = db.ref(`orders/${id}`);
-  const o = (await ref.get()).val();
-  if (!o || o.paidOnline || !o.rzp) return !!o?.paidOnline;
+  if (o.paidOnline || !o.rzp) return !!o.paidOnline;
   const {items = []} = await call(`/orders/${o.rzp}/payments`);
   const p = items.find((x) => x.status === "captured");
   if (!p) return false;
@@ -82,7 +77,7 @@ const confirm = async (id) => {
   return true;
 };
 
-const safeConfirm = (id) => confirm(id).catch((err) => {
+const safeConfirm = (id, o) => confirm(id, o).catch((err) => {
   logger.error("Razorpay status check failed", err);
   return false;
 });
@@ -130,7 +125,7 @@ const verify = async (req, res) => {
   }
   const o = await mine(req);
   if (!o) return res.status(404).json({error: "Order not found"});
-  const expected = crypto.createHmac("sha256", keySecret.value().trim())
+  const expected = crypto.createHmac("sha256", secret())
       .update(`${orderId}|${paymentId}`).digest("hex");
   const a = Buffer.from(expected);
   const b = Buffer.from(signature);
@@ -139,7 +134,7 @@ const verify = async (req, res) => {
     logger.warn("Razorpay signature mismatch", {id: req.params.id});
     return res.status(400).json({error: "Payment couldn't be verified."});
   }
-  res.json({paid: await safeConfirm(req.params.id)});
+  res.json({paid: await safeConfirm(req.params.id, o)});
 };
 
 // POST /orders/:id/pay/check (signed in): after the window closes without a
@@ -147,7 +142,7 @@ const verify = async (req, res) => {
 const check = async (req, res) => {
   const o = await mine(req);
   if (!o) return res.status(404).json({error: "Order not found"});
-  res.json({paid: await safeConfirm(req.params.id)});
+  res.json({paid: await safeConfirm(req.params.id, o)});
 };
 
 // Called by GET /orders/:id while a customer waits, so a payment is noticed
@@ -159,7 +154,7 @@ const recheck = async (id, o) => {
       Date.now() - (lastCheck.get(id) || 0) < 15000) return false;
   lastCheck.set(id, Date.now());
   if (lastCheck.size > 500) lastCheck.delete(lastCheck.keys().next().value);
-  return safeConfirm(id);
+  return safeConfirm(id, o);
 };
 
 module.exports = {keySecret, enabled: !!KEY_ID, start, verify, check,

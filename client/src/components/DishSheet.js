@@ -1,25 +1,20 @@
-import {useEffect, useRef, useState} from "react";
+import {useState} from "react";
 import {money} from "../api";
 import {cartKey, useCart} from "../cart";
 import {Clock, Close, Plate, Star} from "./icons";
 import {JainChoice} from "./Jain";
 import {off, prepText} from "./DishRow";
 import Stepper from "./Stepper";
+import useModal from "./useModal";
 
 // Slide-up details for one dish: photo, rating breakdown and Add to basket.
 // quick: only the Regular/Jain choice, from a dish's Add button.
 export default function DishSheet({item, best, myStars, quick, onAdd, onClose}) {
-  const ref = useRef(null);
   const {change, jainMode, setJainMode} = useCart();
   const [qty, setQty] = useState(1);
   const [jain, setJain] = useState(jainMode && item.jain);
   const [always, setAlways] = useState(false);
-
-  // No close() on cleanup: it fires onClose, and React's dev mode runs this
-  // effect twice, which shut the sheet at once. Unmounting removes it anyway.
-  useEffect(() => {
-    if (!ref.current.open) ref.current.showModal();
-  }, []);
+  const modal = useModal(onClose);
 
   const add = () => {
     change(cartKey(item.id, item.jain && jain), qty);
@@ -31,8 +26,7 @@ export default function DishSheet({item, best, myStars, quick, onAdd, onClose}) 
   const top = Math.max(1, ...rating.dist);
 
   return (
-    <dialog ref={ref} className={`sheet ${quick ? "quick" : ""}`} aria-label={item.name}
-      onClose={onClose} onClick={(e) => e.target === ref.current && onClose()}>
+    <dialog {...modal} className={`sheet ${quick ? "quick" : ""}`} aria-label={item.name}>
       {quick ? (
         <div className="sheet-body">
           <div className="sheet-head">

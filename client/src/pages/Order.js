@@ -6,6 +6,7 @@ import {JainTag} from "../components/Jain";
 import KeyCard from "../components/KeyCard";
 import {Arrow, Icon, P, Star} from "../components/icons";
 import {PageSkeleton} from "../components/Skeleton";
+import {SITE} from "../site";
 
 const STATIONS = [
   ["pending", "Sent"], ["accepted", "Accepted"], ["preparing", "On the tawa"],
@@ -163,7 +164,7 @@ export default function Order() {
         order_id: p.orderId,
         amount: p.amount,
         currency: p.currency,
-        name: "Mumbai 2 Pune Dosa",
+        name: SITE.name,
         description: `Token ${order.token}`,
         image: `${window.location.origin}/icon-192.png`,
         prefill: order.phone ? {contact: `+91${order.phone}`} : {},
@@ -325,7 +326,7 @@ export default function Order() {
         <p className="row between total">
           {order.paidOnline ? (
             <span className="paid-total">Total
-              <span className="paid-badge"><Icon d={P.check} size={14} width={3} />Paid online</span>
+              <span className="tag tag-green paid-badge"><Icon d={P.check} size={14} width={3} />Paid online</span>
             </span>
           ) : <span>Total · {PAY[order.pay]}</span>}<span>{money(order.total)}</span>
         </p>

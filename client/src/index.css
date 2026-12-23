@@ -1209,7 +1209,8 @@ h2.co-title, .co-title h2 { display: flex; align-items: center; justify-content:
 .co-agree ul { margin: 0; padding-left: 18px; display: grid; gap: 2px; }
 .co-agree label { flex-direction: row; align-items: flex-start; gap: 10px; font-weight: 400; cursor: pointer; }
 .co-agree input { flex: none; min-height: 0; width: 22px; height: 22px; margin: 0; accent-color: var(--plum); }
-.co-agree .link { display: inline; min-height: 0; padding: 0; font: inherit; font-weight: 700;
+/* A .link button inside a sentence: no tap-target padding, the text's own font. */
+.link.inline { display: inline; min-height: 0; padding: 0; font: inherit; font-weight: 700;
   text-decoration: underline; vertical-align: baseline; }
 
 /* Policy sheet over checkout: tabs and "I agree" stay in view */
@@ -1230,5 +1231,4 @@ h2.co-title, .co-title h2 { display: flex; align-items: center; justify-content:
 /* Paid-online badge beside the order total */
 .paid-total { display: inline-flex; align-items: center; gap: 10px; flex-wrap: wrap; }
 .paid-badge { display: inline-flex; align-items: center; gap: 4px; padding: 4px 10px 4px 8px;
-  border-radius: 999px; background: #DDF3E2; color: #146C2E;
-  font-size: 13px; font-weight: 700; line-height: 1; }
+  font-size: 13px; line-height: 1; }

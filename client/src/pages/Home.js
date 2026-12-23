@@ -116,7 +116,7 @@ export default function Home() {
     const s = sections.get(i.category) || {count: 0, from: Infinity, img: "", rank: Infinity};
     s.count += 1;
     if (typeof i.finalPrice === "number") s.from = Math.min(s.from, i.finalPrice);
-    const rank = bestRank.has(i.id) ? bestRank.get(i.id) : best.length;
+    const rank = bestRank.get(i.id) ?? best.length;
     if (i.img && (!s.img || rank < s.rank)) Object.assign(s, {img: i.img, rank});
     sections.set(i.category, s);
   }

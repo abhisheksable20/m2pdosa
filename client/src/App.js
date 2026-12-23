@@ -6,6 +6,7 @@ import Footer from "./components/Footer";
 import Home from "./pages/Home";
 import Menu from "./pages/Menu";
 import {PageSkeleton} from "./components/Skeleton";
+import {SITE} from "./site";
 
 // Pages off the first-visit path load on demand. Customers never download
 // the admin panel or the Firebase Auth library.
@@ -19,7 +20,6 @@ const AdminApp = lazy(() => import("./admin/AdminApp"));
 
 const loading = <PageSkeleton />;
 
-const NAME = "Mumbai 2 Pune Dosa";
 const TITLES = {
   "/menu": "Menu", "/checkout": "Checkout", "/my-orders": "My orders",
   "/recover": "Find my orders", "/feed-me": "Feed me", "/about": "About us",
@@ -32,7 +32,7 @@ function Shop() {
   useEffect(() => {
     window.scrollTo(0, 0); // new page starts at the top
     const t = pathname.startsWith("/order/") ? "Your order" : TITLES[pathname];
-    document.title = t ? `${t} · ${NAME}` : `${NAME} · Order dosas online`;
+    document.title = t ? `${t} · ${SITE.name}` : `${SITE.name} · Order dosas online`;
     document.querySelector("link[rel=canonical]").href =
       `https://mumbai2punedosa.com${TITLES[pathname] ? pathname : "/"}`;
   }, [pathname]);

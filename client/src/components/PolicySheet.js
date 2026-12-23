@@ -1,25 +1,22 @@
 import {useEffect, useRef, useState} from "react";
 import {LEGAL} from "../pages/Info";
 import {Close} from "./icons";
+import useModal from "./useModal";
 
-export const POLICY_TABS = [["terms", "Terms"], ["privacy", "Privacy"], ["refunds", "Refunds"]];
+const POLICY_TABS = [["terms", "Terms"], ["privacy", "Privacy"], ["refunds", "Refunds"]];
 
 // The policies read over checkout, so the basket isn't lost.
 // "I agree" ticks the first-order box and closes the sheet.
 export default function PolicySheet({tab: first, onAgree, onClose}) {
-  const ref = useRef(null);
+  const modal = useModal(onClose);
   const body = useRef(null);
   const [tab, setTab] = useState(first);
   const {title, sections} = LEGAL[tab];
 
-  useEffect(() => {
-    if (!ref.current.open) ref.current.showModal();
-  }, []);
   useEffect(() => { body.current.scrollTop = 0; }, [tab]);
 
   return (
-    <dialog ref={ref} className="sheet policy-sheet" aria-label="Our policies"
-      onClose={onClose} onClick={(e) => e.target === ref.current && onClose()}>
+    <dialog {...modal} className="sheet policy-sheet" aria-label="Our policies">
       <div className="policy-top">
         <div className="sheet-head">
           <div role="tablist" aria-label="Policies" className="policy-tabs">

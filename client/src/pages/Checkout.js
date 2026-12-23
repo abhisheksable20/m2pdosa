@@ -1,4 +1,4 @@
-import {useState} from "react";
+import {lazy, Suspense, useState} from "react";
 import {Link, useNavigate} from "react-router-dom";
 import {api, forgetMe, loadMenu, money, store, useLoad} from "../api";
 import {cartLines, packingOf, useCart} from "../cart";
@@ -6,8 +6,10 @@ import {prepText} from "../components/DishRow";
 import {Arrow, Clock, Icon, P, Plate, Trash} from "../components/icons";
 import Stepper from "../components/Stepper";
 import {JainTag} from "../components/Jain";
-import PolicySheet from "../components/PolicySheet";
 import {SITE} from "../site";
+
+// Only first-time customers who open a policy need the legal text.
+const PolicySheet = lazy(() => import("../components/PolicySheet"));
 
 const PAYS = [
   ["cash", "Cash at counter", "Pay at the counter once we accept"],
@@ -231,10 +233,10 @@ export default function Checkout() {
                 <label>
                   <input type="checkbox" checked={agreed} onChange={(e) => setAgreed(e.target.checked)} />
                   <span>I agree to the{" "}
-                    <button type="button" className="link" onClick={() => setPolicy("terms")}>Terms</button> and{" "}
-                    <button type="button" className="link" onClick={() => setPolicy("privacy")}>Privacy policy</button>,
+                    <button type="button" className="link inline" onClick={() => setPolicy("terms")}>Terms</button> and{" "}
+                    <button type="button" className="link inline" onClick={() => setPolicy("privacy")}>Privacy policy</button>,
                     and I've read the{" "}
-                    <button type="button" className="link" onClick={() => setPolicy("refunds")}>Refund policy</button>.
+                    <button type="button" className="link inline" onClick={() => setPolicy("refunds")}>Refund policy</button>.
                   </span>
                 </label>
               </div>
@@ -251,8 +253,10 @@ export default function Checkout() {
         </aside>
       </div>
       {policy && (
-        <PolicySheet tab={policy} onClose={() => setPolicy(null)}
-          onAgree={() => { setAgreed(true); setPolicy(null); }} />
+        <Suspense fallback={null}>
+          <PolicySheet tab={policy} onClose={() => setPolicy(null)}
+            onAgree={() => { setAgreed(true); setPolicy(null); }} />
+        </Suspense>
       )}
     </main>
   );

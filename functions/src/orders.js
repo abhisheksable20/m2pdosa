@@ -1,6 +1,6 @@
 const crypto = require("crypto");
 const {ServerValue} = require("firebase-admin/database");
-const {db, istDay} = require("./db");
+const {db, istDay, ORDER_ID, ownOrder} = require("./db");
 const {newSession, setCookie} = require("./session");
 const {newKey} = require("./recovery");
 const {catalog, activeOrders, clearQueue, finalPrice, waitMinutes, hungryFee} =
@@ -8,10 +8,12 @@ const {catalog, activeOrders, clearQueue, finalPrice, waitMinutes, hungryFee} =
 const razorpay = require("./razorpay");
 
 const PAID = ["preparing", "ready", "served"];
-const ORDER_ID = /^[-\w]{20}$/;
 
 const text = (v, max) => typeof v === "string" ? v.trim().slice(0, max) : "";
 const bad = (res, error) => res.status(400).json({error});
+// An order as its customer sees it: without the account id or payment ids.
+// eslint-disable-next-line no-unused-vars
+const forCustomer = ({uid, rzp, rzpAt, ...o}) => o;
 
 // Checks the order details shared by customer and counter orders. Returns
 // {error} or the order's fields and amount (dishes plus any packaging).
@@ -139,7 +141,7 @@ const get = async (req, res) => {
   // Waiting on an online payment: ask Razorpay, then answer with the new state.
   if (await razorpay.recheck(id, o)) return get(req, res);
   // eslint-disable-next-line no-unused-vars
-  const {uid, id: _, rzp, rzpAt, ...order} = o;
+  const {id: _, ...order} = forCustomer(o);
   if (o.status === "accepted") order.payOnline = razorpay.enabled;
   if (o.active) {
     const upToMine = i < 0 ? [...queue, o] : queue.slice(0, i + 1);
@@ -164,9 +166,7 @@ const me = async (req, res) => {
   ]);
   const orders = [];
   snap.forEach((s) => {
-    // eslint-disable-next-line no-unused-vars
-    const {uid, rzp, rzpAt, ...o} = s.val();
-    orders.push({id: s.key, ...o});
+    orders.push({id: s.key, ...forCustomer(s.val())});
   });
   orders.sort((a, b) => b.createdAt - a.createdAt);
   const paid = orders.filter((o) => PAID.includes(o.status));
@@ -185,8 +185,8 @@ const me = async (req, res) => {
 const rate = async (req, res) => {
   const {dish, stars} = req.body || {};
   const id = req.params.id;
-  const o = ORDER_ID.test(id) && (await db.ref(`orders/${id}`).get()).val();
-  if (!o || o.uid !== req.uid) {
+  const o = await ownOrder(id, req.uid);
+  if (!o) {
     return res.status(404).json({error: "Order not found"});
   }
   if (o.status !== "served" || !o.items.some((l) => l.id === dish) ||

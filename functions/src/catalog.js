@@ -84,8 +84,9 @@ const clearQueue = () => {
   queueCache = null;
 };
 
+// Dishes already handed out one by one need no more cooking.
 const cookMinutes = (orders) => orders.reduce((sum, o) =>
-  sum + o.items.reduce((n, i) => n + i.qty * i.prepMin, 0), 0);
+  sum + o.items.reduce((n, i) => n + (i.ready ? 0 : i.qty * i.prepMin), 0), 0);
 
 // Cooking still to do for one order: none once it's ready, and less as time
 // passes on the tawa.

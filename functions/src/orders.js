@@ -58,6 +58,8 @@ const parseOrder = (b, menu, settings) => {
     pay: b.pay,
     items: lines,
     packing: packing || null,
+    // "each": serve every dish as soon as it's cooked, not all together.
+    serve: b.serve === "each" && lines.length > 1 ? "each" : null,
   }};
 };
 

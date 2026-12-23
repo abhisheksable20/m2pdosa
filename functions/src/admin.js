@@ -70,6 +70,37 @@ const setStatus = async (req, res) => {
   res.json({status});
 };
 
+// POST /admin/orders/:id/items/:n {status}: for orders served one by one,
+// marks one dish "ready" (cooked) or "served" (handed over). The order is
+// ready once every dish is cooked, and served once every dish is handed over.
+const setItemStatus = async (req, res) => {
+  const {status} = req.body || {};
+  const n = Number(req.params.n);
+  if (!ID.test(req.params.id) || !int(n, 0, 29)) return notFound(res);
+  const {committed, snapshot} = await db.ref(`orders/${req.params.id}`)
+      .transaction((o) => {
+        if (o === null) return null; // Not loaded yet; Firebase retries.
+        const line = o.serve === "each" && o.items[n];
+        const ok = line && (status === "ready" ?
+          o.status === "preparing" && !line.ready :
+          status === "served" && ["preparing", "ready"].includes(o.status) &&
+            line.ready && !line.served);
+        if (!ok) return; // Abort.
+        const now = Date.now();
+        const items = o.items.map((l, i) =>
+          i === n ? {...l, [status]: now} : l);
+        const next = items.every((l) => l.served) ? "served" :
+          items.every((l) => l.ready) ? "ready" : o.status;
+        return {...o, items, ...(next !== o.status && {status: next,
+          active: next !== "served", [`${next}At`]: now})};
+      });
+  if (!committed || !snapshot.exists()) {
+    return res.status(409).json({error: "Order changed. Refresh and retry."});
+  }
+  clearQueue();
+  res.json({status: snapshot.val().status});
+};
+
 // POST /admin/orders {name, phone?, mode, table?, notes?, pay, items, paid}:
 // an order taken at the counter for someone without their phone. It needs
 // no approval; when paid now it goes straight onto the tawa.
@@ -295,7 +326,8 @@ const reports = async (req, res) => {
 };
 
 module.exports = {
-  requireAdmin, listOrders, counterOrder, setStatus, orderHistory,
+  requireAdmin, listOrders, counterOrder, setStatus, setItemStatus,
+  orderHistory,
   updateSettings, getMenu, saveDish, packSection,
   deleteDish, listCustomers, getCustomer, setBlocked, reports,
 };

@@ -880,6 +880,10 @@ h2.co-title, .co-title h2 { display: flex; align-items: center; justify-content:
 .ticket-items { margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 4px;
   font-size: 15px; }
 .ticket-items b { color: var(--plum); }
+.ticket-items li { display: flex; align-items: center; gap: 8px; }
+.ticket-items .grow { flex: 1; }
+.admin .btn-dish { min-height: 34px; padding: 0 12px; border-radius: 999px; background: var(--plum); color: #fff;
+  font-size: 13px; }
 .ticket-total { padding-top: 8px; border-top: 1px dashed var(--a-line); font-size: 14px; color: var(--muted); }
 .ticket-total b { font: 800 18px var(--display); color: var(--ink); }
 .ticket-actions { display: flex; gap: 8px; }

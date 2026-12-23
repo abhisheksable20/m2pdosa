@@ -15,11 +15,19 @@ const STATIONS = [
 const POLL_MS = 10000;
 const PAY = {upi: "UPI", cash: "Cash"};
 
-const headline = (o) => ({
+// Served one by one: cooked dishes not yet handed over.
+const waiting = (o) => o.serve === "each" && o.status === "preparing" ?
+  o.items.filter((l) => l.ready && !l.served) : [];
+const pickUp = (o) => o.mode === "dine" ? "It's on its way to your table." : "Please collect it from the counter.";
+
+const headline = (o) => waiting(o).length ? [
+  `${waiting(o).map((l) => l.name).join(" and ")} ${waiting(o).length > 1 ? "are" : "is"} ready!`,
+  `${pickUp(o)} The rest is still on the tawa.`,
+] : ({
   pending: ["Order sent!", "Waiting for the kitchen to accept it."],
   accepted: ["Accepted! Now pay to start", `The kitchen has your order. Pay ${o.payOnline ? "here or " : ""}at the counter and it goes on the tawa.`],
   preparing: ["On the tawa", "Paid, thank you. Your food is cooking."],
-  ready: ["Ready!", o.mode === "dine" ? "It's on its way to your table." : "Please collect it from the counter."],
+  ready: ["Ready!", pickUp(o)],
   served: ["Served. Enjoy!", `Thanks for eating with us, ${o.name}.`],
   rejected: ["Sorry, we couldn't take this order", "You haven't been charged. Please ask at the counter."],
 })[o.status];
@@ -291,6 +299,21 @@ export default function Order() {
             <b>{left ? `Ready in about ${mins} min` : "Almost ready"}</b>
             Your food is on the tawa.
           </p>
+        </section>
+      )}
+
+      {order.serve === "each" && cooking && (
+        <section className="card stack-sm" aria-labelledby="each-h">
+          <h2 id="each-h">Your dishes, one by one</h2>
+          {order.items.map((l) => {
+            const [label, tone] = l.served ? ["✓ Served", "tag-green"] : l.ready ? ["Ready, hot!", ""] : ["On the tawa", "tag-soft"];
+            return (
+              <p key={cartKey(l.id, l.jain)} className="row between">
+                <span>{l.qty} × {l.name}{l.jain && <JainTag text="Jain" />}</span>
+                <span className={`tag ${tone}`}>{label}</span>
+              </p>
+            );
+          })}
         </section>
       )}
 

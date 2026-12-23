@@ -51,6 +51,7 @@ adminRoutes.get("/orders", adminApi.listOrders);
 adminRoutes.post("/orders", adminApi.counterOrder);
 adminRoutes.get("/orders/history", adminApi.orderHistory);
 adminRoutes.post("/orders/:id/status", adminApi.setStatus);
+adminRoutes.post("/orders/:id/items/:n", adminApi.setItemStatus);
 adminRoutes.post("/settings", adminApi.updateSettings);
 adminRoutes.get("/menu", adminApi.getMenu);
 adminRoutes.post("/menu", adminApi.saveDish);

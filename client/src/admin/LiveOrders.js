@@ -17,6 +17,8 @@ const ACTIONS = {
   ready: [["served", "Served"]],
 };
 const POLL_MS = 10000;
+// Columns where dishes served one by one get their own Ready/Served buttons.
+const COOKING = ["preparing", "ready"];
 
 const beep = () => {
   const ctx = new AudioContext();
@@ -136,7 +138,7 @@ export default function LiveOrders() {
                             <span className="grow"><b>{i.qty}×</b> {i.name}</span>
                             {i.jain && <span className="jain-mark">JAIN</span>}
                             {hint && <span className={`tag ${hint[1]}`}>{hint[0]}</span>}
-                            {o.serve === "each" && (i.served ? <span className="tag tag-green">✓ Served</span>
+                            {o.serve === "each" && COOKING.includes(status) && (i.served ? <span className="tag tag-green">✓ Served</span>
                               : i.ready && status === "preparing" ? <span className="tag">In Ready →</span>
                               : <button className="btn btn-dish" disabled={busy === o.id}
                                   onClick={() => moveItem(o.id, n, i.ready ? "served" : "ready")}>

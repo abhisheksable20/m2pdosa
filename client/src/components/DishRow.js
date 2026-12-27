@@ -28,6 +28,7 @@ export default function DishRow({item, best, onOpen}) {
             </span>
           )}
         </span>
+        {item.desc && <p className="dish-desc">{item.desc}</p>}
         <span className="dish-meta">
           {prepText(item)}
           {ask && <> · <span className="dish-jain"><Leaf size={12} />Jain option</span></>}

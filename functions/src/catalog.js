@@ -124,6 +124,7 @@ const getMenu = async (req, res) => {
   const items = Object.entries(menu).map(([id, m]) => ({
     id,
     name: m.name,
+    desc: m.desc || null,
     category: m.category,
     price: m.price ?? null,
     finalPrice: m.price == null ? null : finalPrice(m, settings),

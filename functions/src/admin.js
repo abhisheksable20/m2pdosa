@@ -199,6 +199,8 @@ const getMenu = async (req, res) => {
 const dish = (b, sort) => {
   const d = {
     name: typeof b.name === "string" ? b.name.trim() : "",
+    // What's in it, in a line or two, shown on the menu.
+    desc: typeof b.desc === "string" ? b.desc.trim() : "",
     category: typeof b.category === "string" ? b.category.trim() : "",
     price: b.price ?? null,
     discount: b.discount ?? 0,
@@ -211,7 +213,8 @@ const dish = (b, sort) => {
     img: b.img || null,
     sort,
   };
-  const ok = d.name && d.name.length <= 60 && KEY.test(d.category) &&
+  const ok = d.name && d.name.length <= 60 && d.desc.length <= 160 &&
+    KEY.test(d.category) &&
     (d.price === null || int(d.price, 1, 5000)) && int(d.discount, 0, 90) &&
     int(d.prepMin, 1, 60) && int(d.serves, 1, 10) && int(d.pack, 0, 100) &&
     // A full https URL, or a path on this site such as /dishes/x.jpg.

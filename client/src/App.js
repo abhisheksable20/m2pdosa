@@ -2,6 +2,7 @@ import {lazy, Suspense, useEffect} from "react";
 import {Route, Routes, useLocation} from "react-router-dom";
 import {CartProvider} from "./cart";
 import Header from "./components/Header";
+import BasketBar from "./components/BasketBar";
 import Footer from "./components/Footer";
 import Home from "./pages/Home";
 import Menu from "./pages/Menu";
@@ -54,6 +55,9 @@ function Shop() {
         </Routes>
       </Suspense>
       <Footer />
+      {/* Phones: the basket stays one tap away on every page. The menu and
+          checkout show their own. */}
+      {!["/menu", "/checkout"].includes(pathname) && <BasketBar className="basket-phone" />}
     </CartProvider>
   );
 }

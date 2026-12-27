@@ -52,6 +52,7 @@ export default function DishSheet({item, best, myStars, quick, onAdd, onClose}) 
       </div>
       <div className="sheet-body">
         <h2>{item.name}</h2>
+        {item.desc && <p className="sheet-desc">{item.desc}</p>}
         <p className="muted small prep"><Clock size={14} />{prepText(item)} · {item.category}</p>
         {item.jain && (
           <section className="stack-sm" aria-label="How it's made">

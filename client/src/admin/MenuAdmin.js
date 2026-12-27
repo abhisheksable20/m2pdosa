@@ -6,7 +6,7 @@ import {Spinner} from "../components/Skeleton";
 import {JAIN_RULE, JainTag} from "../components/Jain";
 
 const NUMBERS = ["price", "discount", "pack", "prepMin", "serves"];
-const BLANK = {name: "", category: "", price: null, discount: 0, pack: 0, prepMin: 5,
+const BLANK = {name: "", desc: "", category: "", price: null, discount: 0, pack: 0, prepMin: 5,
   serves: 1, available: true, jain: false, img: ""};
 
 // One dish: edits in place, or creates a new dish when there's no id.
@@ -43,6 +43,10 @@ function DishForm({id, dish, sectionOff, onSaved}) {
     <form className="dish-form" onSubmit={save}>
       <label className="wide">Dish name
         <input required maxLength={60} value={f.name} onChange={set("name")} />
+      </label>
+      <label className="wide"><span>What's in it <span className="muted">(shown on the menu, up to 160 letters)</span></span>
+        <textarea rows={2} maxLength={160} placeholder="Crispy dosa with cheese, capsicum, onion and Schezwan sauce"
+          value={f.desc || ""} onChange={set("desc")} />
       </label>
       {!id && (
         <label>Section

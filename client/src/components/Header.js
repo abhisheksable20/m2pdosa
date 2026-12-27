@@ -19,10 +19,10 @@ export default function Header() {
             <NavLink key={to} to={to} end>{label}</NavLink>
           ))}
         </nav>
-        {/* In the navbar on desktop; floats bottom-right on phones. */}
+        {/* Desktop only: phones get the basket bar at the bottom instead. */}
         {pathname !== "/checkout" && !(pathname.startsWith("/order/") && !count) && (
           <Link to={count ? "/checkout" : "/menu"}
-            className={`cart-btn ${pathname === "/menu" && count ? "has-bar" : ""}`}
+            className="cart-btn"
             aria-label={`Cart, ${count} item${count === 1 ? "" : "s"}`}>
             <Icon d={P.basket} size={26} />
             {count > 0 && <span className="badge">{count}</span>}

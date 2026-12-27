@@ -1,4 +1,4 @@
-import {lazy, Suspense, useState} from "react";
+import {lazy, Suspense, useEffect, useRef, useState} from "react";
 import {Link, useNavigate} from "react-router-dom";
 import {api, forgetMe, loadMenu, money, store, useLoad} from "../api";
 import {cartLines, packingOf, useCart} from "../cart";
@@ -37,6 +37,17 @@ export default function Checkout() {
   const [mustAgree] = useState(() => store.get("agreed") !== SITE.legalUpdated);
   const [agreed, setAgreed] = useState(false);
   const [policy, setPolicy] = useState(null); // tab open in the policy sheet
+  // Phones: a Send bar stays at the bottom until the real Send button scrolls in.
+  const sendRef = useRef(null);
+  const agreeRef = useRef(null);
+  const [sendSeen, setSendSeen] = useState(false);
+  useEffect(() => {
+    const el = sendRef.current;
+    if (!el || !window.IntersectionObserver) return undefined;
+    const obs = new IntersectionObserver(([e]) => setSendSeen(e.isIntersecting));
+    obs.observe(el);
+    return () => obs.disconnect();
+  });
 
   const set = (k) => (e) => setForm({...form, [k]: e.target.value});
   const {lines, dropped, total} = cartLines(cart, menu?.items || []);
@@ -75,6 +86,18 @@ export default function Checkout() {
       setBusy(false);
       if (err.status === 409) setQuote((n) => n + 1); // I'm Hungry price moved
     }
+  };
+
+  // From the bottom bar: show what's missing first, else send.
+  const sendFromBar = () => {
+    const f = document.getElementById("checkout");
+    if (!f.reportValidity()) return;
+    if (mustAgree && !agreed) {
+      agreeRef.current.scrollIntoView({behavior: "smooth", block: "center"});
+      agreeRef.current.querySelector("input").focus({preventScroll: true});
+      return;
+    }
+    f.requestSubmit();
   };
 
   if (menu && !lines.length) {
@@ -153,8 +176,8 @@ export default function Checkout() {
                   value={form.phone} onChange={set("phone")} />
               </label>
             </div>
-            <small className="muted">Your number is only for a “your order is ready”
-              text. It's not used to log in.</small>
+            <small className="muted">We'll only call if we can't find you when your order is
+              ready. It's not used to log in.</small>
             <fieldset>
               <legend>Eating here or taking it away?</legend>
               <div className="segment">{options("mode", [
@@ -230,7 +253,7 @@ export default function Checkout() {
             {rush && <p className="row between"><span>⚡ I'm Hungry</span><span>{money(fast.fee)}</span></p>}
             <p className="row between total"><span>To pay</span><span>{money(toPay)}</span></p>
             {mustAgree && (
-              <div className={`co-agree ${agreed ? "on" : ""}`}>
+              <div ref={agreeRef} className={`co-agree ${agreed ? "on" : ""}`}>
                 <b>Before your first order</b>
                 <ul>{AGREE_POINTS.map((t) => <li key={t}>{t}</li>)}</ul>
                 <label>
@@ -245,7 +268,7 @@ export default function Checkout() {
               </div>
             )}
             {error && <p className="error" role="alert">{error}</p>}
-            <button form="checkout" className="btn btn-primary block"
+            <button ref={sendRef} form="checkout" className="btn btn-primary block"
               disabled={busy || !menu || (mustAgree && !agreed)}>
               {busy ? "Sending…" : `Send order · ${money(toPay)}`}
             </button>
@@ -254,6 +277,12 @@ export default function Checkout() {
               Then you pay and we start cooking.</p>
           </div>
         </aside>
+      </div>
+      <div className="co-sticky" hidden={sendSeen}>
+        <span><small>To pay</small><b>{money(toPay)}</b></span>
+        <button type="button" className="btn btn-primary" disabled={busy || !menu} onClick={sendFromBar}>
+          {busy ? "Sending…" : "Send order"}<Arrow />
+        </button>
       </div>
       {policy && (
         <Suspense fallback={null}>

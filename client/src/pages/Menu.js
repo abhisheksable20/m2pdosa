@@ -1,10 +1,11 @@
 import {useEffect, useMemo, useRef, useState} from "react";
 import {Link, useSearchParams} from "react-router-dom";
-import {api, loadMe, loadMenu, money, useLoad} from "../api";
+import {api, loadMe, loadMenu, useLoad} from "../api";
 import {cartLines, useCart} from "../cart";
 import DishRow from "../components/DishRow";
+import BasketBar from "../components/BasketBar";
 import DishSheet from "../components/DishSheet";
-import {Arrow, Sparkle} from "../components/icons";
+import {Sparkle} from "../components/icons";
 import {Skeleton} from "../components/Skeleton";
 import {JainSwitch} from "../components/Jain";
 
@@ -36,9 +37,9 @@ export default function Menu() {
   }, [items, best]);
 
   const q = query.trim().toLowerCase();
-  const found = q && items.filter((i) => i.name.toLowerCase().includes(q));
-  const {lines, total} = cartLines(cart, all);
-  const count = lines.reduce((n, l) => n + l.qty, 0);
+  const found = q && items.filter((i) =>
+    `${i.name} ${i.desc || ""}`.toLowerCase().includes(q));
+  const {lines} = cartLines(cart, all);
   const cookMin = lines.reduce((n, l) => n + l.qty * l.prepMin, 0);
 
   // Highlight the chip of the section being read; open on ?cat= if given.
@@ -104,15 +105,7 @@ export default function Menu() {
         </section>
       ))}
 
-      {count > 0 && (
-        <Link to="/checkout" className="basket-bar">
-          <span>
-            <b>{count} item{count > 1 ? "s" : ""} · {money(total)}</b>
-            {kitchen && <small>Ready in about {kitchen.waitMin + Math.ceil(cookMin / kitchen.tawas)} min</small>}
-          </span>
-          <span className="basket-go">View basket <Arrow /></span>
-        </Link>
-      )}
+      <BasketBar wait={kitchen ? kitchen.waitMin + Math.ceil(cookMin / kitchen.tawas) : null} />
       {open && (
         <DishSheet item={open.item} quick={open.quick} best={best.has(open.item.id)}
           myStars={mine?.ratings?.[open.item.id]} onClose={() => setOpen(null)} />

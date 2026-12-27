@@ -30,7 +30,7 @@ export default function Checkout() {
   const [hungry, setHungry] = useState(false);
   const [form, setForm] = useState({
     name: store.get("name") || "", phone: store.get("phone") || "",
-    mode: "dine", table: "", notes: "", pay: "cash", serve: "together",
+    mode: "dine", table: "", notes: "", pay: "cash",
   });
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
@@ -134,6 +134,9 @@ export default function Checkout() {
                 <button type="button" className="link" onClick={() => dropped.forEach((l) => change(l.key, -l.qty))}>OK</button>
               </p>
             )}
+            {lines.length > 1 && (
+              <p className="muted small">Each dish comes to you as soon as it's ready, so every one is hot.</p>
+            )}
             <Link to="/menu" className="see-all">Add more dishes <Arrow /></Link>
           </section>
 
@@ -159,15 +162,6 @@ export default function Checkout() {
                 ["take", "Takeaway", packAll ? `+${money(packAll)} packing` : ""],
               ], "seg")}</div>
             </fieldset>
-            {lines.length > 1 && (
-              <fieldset>
-                <legend>How should your dishes come?</legend>
-                <div className="segment">{options("serve", [
-                  ["together", "All together", "All hot, at once"],
-                  ["each", "One by one", "As each is ready"],
-                ], "seg")}</div>
-              </fieldset>
-            )}
             <div className="co-fields">
               {form.mode === "dine" && (
                 <label><span>Table number <span className="muted">(optional)</span></span>

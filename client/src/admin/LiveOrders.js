@@ -29,20 +29,11 @@ const beep = () => {
   osc.stop(ctx.currentTime + 0.3);
 };
 const minutesAgo = (t) => Math.max(0, Math.round((Date.now() - t) / 60000));
-const MIN = 60000;
 
 // Served one by one: cooked dishes still waiting at the counter.
 const waiting = (o) => o.serve === "each" ?
   o.items.filter((l) => l.ready && !l.served) : [];
 
-// Served together: slow dishes go on first so every dish is done at the same
-// time. A dish starts (slowest prep − its prep) minutes after the order does.
-const startIn = (o, l) => {
-  const slowest = Math.max(...o.items.map((i) => i.prepMin));
-  if (o.serve === "each" || !o.preparingAt || slowest === l.prepMin) return null;
-  const left = Math.ceil((o.preparingAt + (slowest - l.prepMin) * MIN - Date.now()) / MIN);
-  return left > 0 ? [`Start in ${left} min`, "tag-soft"] : left > -2 ? ["Start now", "tag-red"] : null;
-};
 
 export default function LiveOrders() {
   const [data, setData] = useState(null);
@@ -120,7 +111,6 @@ export default function LiveOrders() {
                       )}
                       {o.hungry && <span className="tag tag-red">⚡ I'm Hungry</span>}
                       {o.counter && <span className="tag tag-soft">Counter</span>}
-                      {o.serve === "each" && <span className="tag tag-soft">One by one</span>}
                       <span className="tag">
                         {o.mode === "take" ? "Takeaway" : o.table ? `Table ${o.table}` : "Dine-in"}
                       </span>
@@ -132,12 +122,10 @@ export default function LiveOrders() {
                     <ul className="ticket-items">
                       {o.items.map((i, n) => {
                         if (partial && !(i.ready && !i.served)) return null;
-                        const hint = status === "preparing" && startIn(o, i);
                         return (
                           <li key={`${i.id}${i.jain ? ":jain" : ""}`} className={i.jain ? "jain-line" : undefined}>
                             <span className="grow"><b>{i.qty}×</b> {i.name}</span>
                             {i.jain && <span className="jain-mark">JAIN</span>}
-                            {hint && <span className={`tag ${hint[1]}`}>{hint[0]}</span>}
                             {o.serve === "each" && COOKING.includes(status) && (i.served ? <span className="tag tag-green">✓ Served</span>
                               : i.ready && status === "preparing" ? <span className="tag">In Ready →</span>
                               : <button className="btn btn-dish" disabled={busy === o.id}

@@ -7,7 +7,8 @@ import {Spinner} from "../components/Skeleton";
 
 const PAID = ["preparing", "ready", "served"];
 const STATUS = {pending: "Waiting", accepted: "Unpaid", preparing: "Cooking",
-  ready: "Ready", served: "Served", rejected: "Rejected"};
+  ready: "Ready", served: "Served", rejected: "Rejected",
+  expired: "Expired"};
 
 export default function Payments() {
   const [from, setFrom] = useState(today);

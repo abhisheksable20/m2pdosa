@@ -59,14 +59,39 @@ const clearCatalog = () => {
 const STARTED = ["preparing", "ready"];
 const rank = (o) => STARTED.includes(o.status) ? 0 : o.hungry ? 1 : 2;
 
-// Orders still in the kitchen's hands, in cooking order.
+// An accepted order must be paid within this time, or it expires.
+const PAY_MS = 15 * 60 * 1000;
+// Don't expire an order while its customer may be in the UPI app.
+const PAYING_MS = 5 * 60 * 1000;
+const payBy = (o) => (o.acceptedAt || o.createdAt) + PAY_MS;
+const overdue = (o, now) => o.status === "accepted" && !o.paidOnline &&
+  now > payBy(o) && !(o.rzpAt && now - o.rzpAt < PAYING_MS);
+
+// Moves one unpaid order out of the queue. Returns true if it expired.
+const expire = async (id) => {
+  const {committed} = await db.ref(`orders/${id}`).transaction((o) => {
+    if (o === null) return null; // Not loaded yet; Firebase retries.
+    if (!overdue(o, Date.now())) return; // Abort: paid or moved on.
+    return {...o, status: "expired", active: false, expiredAt: Date.now()};
+  });
+  return committed;
+};
+
+// Orders still in the kitchen's hands, in cooking order. Unpaid orders past
+// their time are expired on the way.
 const loadQueue = async () => {
   const snap = await db.ref("orders").orderByChild("active").equalTo(true)
       .get();
+  const now = Date.now();
   const list = [];
+  const late = [];
   snap.forEach((s) => {
-    list.push({id: s.key, ...s.val()});
+    const o = {id: s.key, ...s.val()};
+    (overdue(o, now) ? late : list).push(o);
   });
+  const kept = await Promise.all(late.map((o) => expire(o.id)
+      .then((gone) => !gone && o, () => o)));
+  list.push(...kept.filter(Boolean));
   return list.sort((a, b) => rank(a) - rank(b) || a.createdAt - b.createdAt);
 };
 
@@ -154,5 +179,5 @@ const getKitchen = async (req, res) => {
 
 module.exports = {
   catalog, clearCatalog, CATALOG_CHANGED, activeOrders, clearQueue, finalPrice,
-  waitMinutes, ratingOf, getMenu, getKitchen,
+  waitMinutes, ratingOf, getMenu, getKitchen, payBy,
 };

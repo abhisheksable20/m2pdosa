@@ -3,7 +3,7 @@ const {ServerValue} = require("firebase-admin/database");
 const {db, istDay, ORDER_ID, ownOrder} = require("./db");
 const {newSession, setCookie} = require("./session");
 const {newKey} = require("./recovery");
-const {catalog, activeOrders, clearQueue, finalPrice, waitMinutes} =
+const {catalog, activeOrders, clearQueue, finalPrice, waitMinutes, payBy} =
   require("./catalog");
 const razorpay = require("./razorpay");
 
@@ -134,7 +134,10 @@ const get = async (req, res) => {
   if (await razorpay.recheck(id, o)) return get(req, res);
   // eslint-disable-next-line no-unused-vars
   const {id: _, ...order} = forCustomer(o);
-  if (o.status === "accepted") order.payOnline = razorpay.enabled;
+  if (o.status === "accepted") {
+    order.payOnline = razorpay.enabled;
+    order.payBy = payBy(o);
+  }
   if (o.active) {
     const upToMine = i < 0 ? [...queue, o] : queue.slice(0, i + 1);
     order.ahead = upToMine.length - 1;

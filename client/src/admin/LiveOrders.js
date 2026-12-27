@@ -1,4 +1,4 @@
-import {useCallback, useEffect, useRef, useState} from "react";
+import {useCallback, useEffect, useState} from "react";
 import {money} from "../api";
 import {adminApi} from "./firebase";
 import PageHead from "./ui";
@@ -20,15 +20,31 @@ const POLL_MS = 10000;
 // Columns where dishes served one by one get their own Ready/Served buttons.
 const COOKING = ["preparing", "ready"];
 
-const beep = () => {
-  const ctx = new AudioContext();
-  const osc = ctx.createOscillator();
-  osc.connect(ctx.destination);
-  osc.frequency.value = 880;
-  osc.start();
-  osc.stop(ctx.currentTime + 0.3);
+// While any order needs approval, a two-note chime repeats this often.
+const RING_MS = 4000;
+// Same as the server: unpaid accepted orders expire after this.
+const PAY_MS = 15 * 60 * 1000;
+
+// One shared audio context. Browsers keep it silent until the page is tapped.
+let audio = null;
+const sound = () => (audio ||= new AudioContext());
+const chime = () => {
+  const ctx = sound();
+  [[880, 0], [660, 0.22]].forEach(([hz, at]) => {
+    const osc = ctx.createOscillator();
+    const gain = ctx.createGain();
+    osc.connect(gain).connect(ctx.destination);
+    osc.frequency.value = hz;
+    const t = ctx.currentTime + at;
+    gain.gain.setValueAtTime(0.4, t);
+    gain.gain.exponentialRampToValueAtTime(0.001, t + 0.35);
+    osc.start(t);
+    osc.stop(t + 0.35);
+  });
 };
 const minutesAgo = (t) => Math.max(0, Math.round((Date.now() - t) / 60000));
+const expiresIn = (o) => Math.max(0,
+  Math.ceil(((o.acceptedAt || o.createdAt) + PAY_MS - Date.now()) / 60000));
 
 // Served one by one: cooked dishes still waiting at the counter.
 const waiting = (o) => o.serve === "each" ?
@@ -39,12 +55,9 @@ export default function LiveOrders() {
   const [data, setData] = useState(null);
   const [error, setError] = useState("");
   const [busy, setBusy] = useState("");
-  const pending = useRef(null);
+  const [muted, setMuted] = useState(() => sound().state !== "running");
 
   const load = useCallback(() => adminApi("/orders").then((d) => {
-    const n = d.orders.filter((o) => o.status === "pending").length;
-    if (pending.current !== null && n > pending.current) beep();
-    pending.current = n;
     setData(d);
     setError("");
   }, (err) => setError(err.message)), []);
@@ -54,6 +67,21 @@ export default function LiveOrders() {
     const timer = setInterval(load, POLL_MS);
     return () => clearInterval(timer);
   }, [load]);
+
+  // Keep ringing until every new order is accepted or rejected.
+  const ringing = !!data?.orders.some((o) => o.status === "pending");
+  useEffect(() => {
+    if (!ringing) return;
+    chime();
+    const timer = setInterval(chime, RING_MS);
+    return () => clearInterval(timer);
+  }, [ringing]);
+  // Any tap on the page lets the browser play sound.
+  useEffect(() => {
+    const unlock = () => sound().resume().then(() => setMuted(false));
+    window.addEventListener("pointerdown", unlock);
+    return () => window.removeEventListener("pointerdown", unlock);
+  }, []);
 
   const run = async (key, call) => {
     setBusy(key);
@@ -78,7 +106,7 @@ export default function LiveOrders() {
 
   return (
     <>
-      <PageHead title="Live orders" sub="Updates every 10 seconds. New orders beep.">
+      <PageHead title="Live orders" sub="Updates every 10 seconds. Rings until new orders are accepted.">
         {data && (
           <button className={`open-toggle ${data.open ? "is-open" : ""}`} role="switch"
             aria-checked={data.open} disabled={busy === "open"} onClick={toggleOpen}>
@@ -86,6 +114,11 @@ export default function LiveOrders() {
           </button>
         )}
       </PageHead>
+      {muted && (
+        <button className="sound-off" onClick={() => sound().resume().then(() => setMuted(false))}>
+          🔔 Tap here to turn on the order sound
+        </button>
+      )}
       {error && <p className="error">{error}</p>}
       {!data ? <Spinner /> : (
         <div className="cols">
@@ -103,7 +136,9 @@ export default function LiveOrders() {
                     <div className="ticket-row">
                       <b className="tok">#{o.token}</b>
                       {partial && <span className="tag">Dish {o.items.filter((i) => i.ready).length} of {o.items.length}</span>}
-                      <span className={`age ${urgent(o) ? "late" : ""}`}>{minutesAgo(o.createdAt)} min</span>
+                      {o.status === "accepted" && !partial ? (
+                        <span className="age late">Expires in {expiresIn(o)} min</span>
+                      ) : <span className={`age ${urgent(o) ? "late" : ""}`}>{minutesAgo(o.createdAt)} min</span>}
                     </div>
                     <div className="ticket-tags">
                       {o.items.some((i) => i.jain) && (

@@ -33,6 +33,7 @@ const headline = (o) => partial(o) ? [
   ready: ["Ready!", collect(o)],
   served: ["Served. Enjoy!", `Thanks for eating with us, ${o.name}.`],
   rejected: ["Sorry, we couldn't take this order", "You haven't been charged. Please ask at the counter."],
+  expired: ["This order has expired", "It wasn't paid within 15 minutes, so we cancelled it. You haven't been charged."],
 })[o.status];
 
 const when = (t) => new Date(t).toLocaleString("en-IN",
@@ -136,7 +137,7 @@ export default function Order() {
     };
   }, [id, refresh]);
 
-  const ticking = !!eta;
+  const ticking = !!eta || !!order?.payBy;
   useEffect(() => {
     if (!ticking) return undefined;
     const t = setInterval(() => setNow(Date.now()), 1000);
@@ -265,6 +266,11 @@ export default function Order() {
             <h2 id="pay-h">Pay to start cooking</h2>
             <b className="pay-amount">{money(order.total)}</b>
           </div>
+          {order.payBy && (
+            <p className="pay-deadline" role="timer">
+              Please pay within <b>{Math.max(0, Math.ceil((order.payBy - now) / 60000))} min</b>,
+              or the order is cancelled.</p>
+          )}
           {order.payOnline && <>
             <button className="btn btn-pay block" onClick={payNow} disabled={paying}>
               {paying ? "Waiting for payment…" : `Pay ${money(order.total)} with UPI`}
@@ -379,7 +385,7 @@ export default function Order() {
       {order.refundDue && (
         <p className="error" role="alert">
           Your online payment of {money(order.total)} came through after this order was
-          {order.status === "rejected" ? " cancelled" : " paid at the counter"}. Please show
+          {["rejected", "expired"].includes(order.status) ? " cancelled" : " paid at the counter"}. Please show
           this page at the counter and we'll refund you.
         </p>
       )}

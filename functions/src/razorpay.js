@@ -60,10 +60,11 @@ const confirm = async (id, o) => {
     // Paid before the kitchen moved it on: start cooking now. If it was
     // already rejected or paid at the counter, the money is owed back:
     // the customer and staff both see a refund note.
-    started = cur.status === "accepted";
+    // An order that expired while the customer was paying still counts.
+    started = ["accepted", "expired"].includes(cur.status);
     if (started) {
       Object.assign(cur, {status: "preparing", preparingAt: paid.at,
-        pay: "upi"});
+        pay: "upi", active: true});
     } else {
       cur.refundDue = true;
     }
@@ -149,7 +150,7 @@ const check = async (req, res) => {
 // even if the window was closed early. At most every 15 s per order.
 const lastCheck = new Map();
 const recheck = async (id, o) => {
-  if (o.status !== "accepted" || o.paidOnline || !o.rzp ||
+  if (!["accepted", "expired"].includes(o.status) || o.paidOnline || !o.rzp ||
       Date.now() - (o.rzpAt || 0) > OPEN_MS ||
       Date.now() - (lastCheck.get(id) || 0) < 15000) return false;
   lastCheck.set(id, Date.now());

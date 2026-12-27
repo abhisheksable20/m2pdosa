@@ -476,7 +476,7 @@ html:has(dialog[open]) { overflow: hidden; }
   .dish-row { padding: 16px; border: 1px solid var(--line); border-radius: 18px;
     background: #fff; transition: box-shadow 0.15s; }
   .dish-row:hover { box-shadow: 0 6px 20px rgb(61 28 73 / 0.1); }
-  .basket-bar { left: auto; right: 24px; bottom: 24px; width: 420px; margin: 0; }
+  .basket-bar { bottom: 24px; max-width: 480px; } /* centred, like on phones */
 }
 
 /* I'm Hungry choice at checkout */

@@ -53,17 +53,21 @@ const Station = ({children}) => (
   <div className="station"><span className="station-dot" />{children}</div>
 );
 
-// For returning customers: a live order to track, or their last meal to repeat.
+// For returning customers: a live order to track, or their last meal to repeat,
+// listed like a receipt.
+const SHOW = 3; // dishes listed before "+ N more"
+
 function Welcome({me, onAgain, photos}) {
-  const img = (o) => o.items.map((i) => photos.get(i.id)).find(Boolean);
   const live = me.orders.find((o) => o.active);
   const last = me.orders.find((o) => !o.active && PAID.includes(o.status));
   const name = me.orders[0].name;
+  const more = last ? last.items.length - SHOW : 0;
   return (
     <section className="welcome" aria-label="Welcome back">
       <div className="welcome-head">
         <span className="avatar" aria-hidden="true">{name[0].toUpperCase()}</span>
         <p><small>Welcome back</small><b>{name}</b></p>
+        <Link to="/my-orders" className="see-all">My orders <Arrow /></Link>
       </div>
       {live ? (
         <Link to={`/order/${live.id}`} className="welcome-box live-box">
@@ -71,26 +75,32 @@ function Welcome({me, onAgain, photos}) {
           <span>{itemsText(live.items)}</span>
           <b>Track your order <Arrow /></b>
         </Link>
-      ) : last && (
-        <div className="welcome-box last-box">
-          <span className="last-thumb">
-            {img(last) ? <img src={img(last)} alt="" /> : <Plate size={44} />}
-          </span>
-          <span className="last-text">
-            <small>Last time you had</small>
-            <span>{itemsText(last.items)}</span>
-            <small className="last-meta">{money(last.total)} · {new Date(last.createdAt)
-              .toLocaleDateString("en-IN", {day: "numeric", month: "short"})}</small>
-          </span>
-          <button className="btn btn-primary again-btn" onClick={() => onAgain(last.items)}>
+      ) : last && <>
+        <div className="last-order">
+          <div className="last-head">
+            <h3>Your last order</h3>
+            <span>{new Date(last.createdAt).toLocaleDateString("en-IN", {day: "numeric", month: "short"})}</span>
+          </div>
+          <ul>
+            {last.items.slice(0, SHOW).map((l) => (
+              <li key={cartKey(l.id, l.jain)}>
+                <span className="last-pic">
+                  {photos.get(l.id) ? <img src={photos.get(l.id)} alt="" loading="lazy" /> : <Plate size={34} />}
+                </span>
+                <span className="last-name">{l.name}{l.jain && <small>Jain</small>}</span>
+                <span className="last-qty">×{l.qty}</span>
+              </li>
+            ))}
+            {more > 0 && <li className="last-more">+ {more} more dish{more > 1 ? "es" : ""}</li>}
+          </ul>
+        </div>
+        <div className="last-pay">
+          <p><small>Total</small><b>{money(last.total)}</b></p>
+          <button className="btn btn-plum again-btn" onClick={() => onAgain(last.items)}>
             <Repeat /> Order again
           </button>
         </div>
-      )}
-      <div className="welcome-foot">
-        <span><b>{money(me.spent)}</b> spent · <b>{me.paidCount}</b> order{me.paidCount === 1 ? "" : "s"}</span>
-        <Link to="/my-orders" className="see-all">My orders <Arrow /></Link>
-      </div>
+      </>}
     </section>
   );
 }

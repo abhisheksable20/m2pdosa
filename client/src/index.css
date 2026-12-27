@@ -212,7 +212,8 @@ th { border-top: 0; font-size: 13px; color: var(--muted); }
 .welcome { flex: 1 1 280px; display: flex; flex-direction: column; gap: 16px; padding: 20px;
   background: #fff; border: 2px solid var(--ink); border-radius: 24px; box-shadow: 6px 6px 0 var(--marigold); }
 .welcome-head { display: flex; align-items: center; gap: 12px; }
-.welcome-head p { display: flex; flex-direction: column; line-height: 1.2; }
+.welcome-head p { min-width: 0; display: flex; flex-direction: column; line-height: 1.2; }
+.welcome-head b { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .welcome-head small { color: var(--muted); font-size: 13px; }
 .welcome-head b { font: 800 24px var(--display); color: var(--plum); }
 .avatar { width: 52px; height: 52px; flex: none; display: grid; place-items: center; border-radius: 50%;
@@ -223,21 +224,31 @@ th { border-top: 0; font-size: 13px; color: var(--muted); }
 .welcome-box small { display: flex; align-items: center; gap: 8px; color: var(--muted); font-size: 12px;
   font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; }
 .welcome-box > span { font: 600 17px/1.3 var(--display); }
-.last-box { flex-direction: row; flex-wrap: wrap; align-items: center; justify-content: flex-start;
-  gap: 14px; }
-.last-thumb { flex: none; width: 56px; height: 56px; overflow: hidden; display: grid; place-items: center;
-  border-radius: 14px; background: #fff; border: 2px solid var(--ink); }
-.last-thumb img { width: 100%; height: 100%; object-fit: cover; }
-.last-text { flex: 1 1 120px; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
-.last-text > span { font: 600 16px/1.3 var(--display); }
-.last-text .last-meta { color: var(--muted); font-weight: 400; letter-spacing: 0; text-transform: none; }
-.again-btn { flex: 1 1 100%; gap: 8px; min-height: 46px; }
+.welcome-head .see-all { margin-left: auto; }
+/* Last order, like a receipt */
+.last-order { padding-top: 16px; border-top: 1px dashed var(--line); }
+.last-head { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; margin-bottom: 12px; }
+.last-head h3 { font: 700 15px var(--display); }
+.last-head span { font-size: 13px; color: var(--muted); }
+.last-order ul { margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 10px; }
+.last-order li { display: flex; align-items: center; gap: 12px; }
+.last-pic { flex: none; width: 44px; height: 44px; display: grid; place-items: center; overflow: hidden;
+  border-radius: 12px; background: var(--marigold-tint); border: 1px solid #F2E2B8; }
+.last-pic img { width: 100%; height: 100%; object-fit: cover; }
+.last-name { flex: 1; min-width: 0; font: 600 15px/1.25 var(--display); }
+.last-name small { margin-left: 6px; padding: 1px 6px; border-radius: 6px; background: var(--jain); color: #fff;
+  font: 700 10px var(--display); letter-spacing: 0.04em; text-transform: uppercase; vertical-align: 2px; }
+.last-qty { flex: none; font: 600 13px var(--display); color: var(--muted); }
+.last-more { padding-left: 56px; font-size: 13px; color: var(--muted); }
+.last-pay { margin-top: auto; padding-top: 16px; border-top: 1px dashed var(--line); display: flex;
+  align-items: center; justify-content: space-between; gap: 12px; }
+.last-pay p { display: flex; flex-direction: column; line-height: 1.15; }
+.last-pay small { font-size: 12px; color: var(--muted); }
+.last-pay b { font: 800 22px var(--display); }
+.again-btn { gap: 8px; min-height: 46px; padding: 0 20px; }
 .live-box { background: var(--plum-dark); color: #fff; }
 .live-box small { color: #E7DCEB; }
 .live-box b { display: flex; align-items: center; gap: 6px; color: var(--marigold); font-family: var(--display); }
-.welcome-foot { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between;
-  gap: 8px; font-size: 14px; color: var(--muted); }
-.welcome-foot b { color: var(--ink); }
 
 /* Today's special: the dish photo (or a drawn plate) behind white text */
 .special { --img: none; position: relative; flex: 3 1 420px; min-height: 360px; overflow: hidden;

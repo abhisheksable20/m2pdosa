@@ -59,8 +59,14 @@ const setStatus = async (req, res) => {
       .transaction((o) => {
         if (o === null) return null; // Not loaded yet; Firebase retries.
         if (!(NEXT[o.status] || []).includes(status)) return; // Abort.
-        return {...o, status, active: !DONE.includes(status),
-          [`${status}At`]: Date.now()};
+        const now = Date.now();
+        // Dishes served one by one follow the whole order, so none is left
+        // with a Ready or Served button that can no longer work.
+        const each = o.serve === "each" && ["ready", "served"].includes(status);
+        const items = each ? o.items.map((l) => ({...l, ready: l.ready || now,
+          ...(status === "served" && {served: l.served || now})})) : o.items;
+        return {...o, items, status, active: !DONE.includes(status),
+          [`${status}At`]: now};
       });
   if (!committed || !snapshot.exists()) {
     return res.status(409).json({error: "Order changed. Refresh and retry."});

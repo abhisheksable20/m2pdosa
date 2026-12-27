@@ -67,14 +67,21 @@ const payBy = (o) => (o.acceptedAt || o.createdAt) + PAY_MS;
 const overdue = (o, now) => o.status === "accepted" && !o.paidOnline &&
   now > payBy(o) && !(o.rzpAt && now - o.rzpAt < PAYING_MS);
 
-// Moves one unpaid order out of the queue. Returns true if it expired.
-const expire = async (id) => {
+// Moves one unpaid order out of the queue: "expired", "paid" if Razorpay
+// says it was paid after all, or "kept" if that couldn't be checked.
+const expire = async (id, order) => {
+  if (order.rzp) {
+    // Required here: razorpay.js needs this file first.
+    const paid = await require("./razorpay").confirm(id, order)
+        .catch(() => null);
+    if (paid !== false) return paid ? "paid" : "kept";
+  }
   const {committed} = await db.ref(`orders/${id}`).transaction((o) => {
     if (o === null) return null; // Not loaded yet; Firebase retries.
     if (!overdue(o, Date.now())) return; // Abort: paid or moved on.
     return {...o, status: "expired", active: false, expiredAt: Date.now()};
   });
-  return committed;
+  return committed ? "expired" : "kept";
 };
 
 // Orders still in the kitchen's hands, in cooking order. Unpaid orders past
@@ -89,9 +96,11 @@ const loadQueue = async () => {
     const o = {id: s.key, ...s.val()};
     (overdue(o, now) ? late : list).push(o);
   });
-  const kept = await Promise.all(late.map((o) => expire(o.id)
-      .then((gone) => !gone && o, () => o)));
-  list.push(...kept.filter(Boolean));
+  const outcome = await Promise.all(late.map((o) => expire(o.id, o)
+      .catch(() => "kept")));
+  // A late payment moved an order on the tawa: load it as it is now.
+  if (outcome.includes("paid")) return loadQueue();
+  list.push(...late.filter((o, n) => outcome[n] === "kept"));
   return list.sort((a, b) => rank(a) - rank(b) || a.createdAt - b.createdAt);
 };
 

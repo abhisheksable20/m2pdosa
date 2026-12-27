@@ -30,6 +30,8 @@ let audio = null;
 const sound = () => (audio ||= new AudioContext());
 const chime = () => {
   const ctx = sound();
+  // Blocked: notes would queue up and all play at once on the first tap.
+  if (ctx.state !== "running") return;
   [[880, 0], [660, 0.22]].forEach(([hz, at]) => {
     const osc = ctx.createOscillator();
     const gain = ctx.createGain();

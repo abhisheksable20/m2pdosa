@@ -159,4 +159,4 @@ const recheck = async (id, o) => {
 };
 
 module.exports = {keySecret, enabled: !!KEY_ID, start, verify, check,
-  recheck};
+  recheck, confirm};

@@ -162,9 +162,11 @@ const getMenu = async (req, res) => {
   });
 };
 
-// GET /kitchen (public): queue size and wait for a new order.
+// GET /kitchen (public): queue size and wait for a new order. Only paid
+// orders count: an unpaid one may never be cooked.
 const getKitchen = async (req, res) => {
-  const [{settings}, orders] = await Promise.all([catalog(), activeOrders()]);
+  const [{settings}, queue] = await Promise.all([catalog(), activeOrders()]);
+  const orders = queue.filter((o) => STARTED.includes(o.status));
   const dishes = orders.reduce((n, o) =>
     n + o.items.reduce((m, i) => m + i.qty, 0), 0);
   const waitMin = waitMinutes(orders, settings);

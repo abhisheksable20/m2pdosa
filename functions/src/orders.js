@@ -139,9 +139,11 @@ const get = async (req, res) => {
     order.payBy = payBy(o);
   }
   if (o.active) {
-    const upToMine = i < 0 ? [...queue, o] : queue.slice(0, i + 1);
-    order.ahead = upToMine.length - 1;
-    order.waitMin = waitMinutes(upToMine, settings);
+    // Paid orders ahead of this one; unpaid ones may never be cooked.
+    const ahead = (i < 0 ? queue : queue.slice(0, i))
+        .filter((q) => q.id !== id && PAID.includes(q.status));
+    order.ahead = ahead.length;
+    order.waitMin = waitMinutes([...ahead, o], settings);
     // Earlier orders, not yet cooking, that I'm Hungry put this one ahead of.
     if (o.hungry) {
       order.jumped = queue.filter((q) => !q.hungry &&

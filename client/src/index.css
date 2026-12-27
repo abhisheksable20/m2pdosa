@@ -479,12 +479,6 @@ html:has(dialog[open]) { overflow: hidden; }
   .basket-bar { bottom: 24px; max-width: 480px; } /* centred, like on phones */
 }
 
-/* I'm Hungry choice at checkout */
-.hungry { flex-direction: row; align-items: center; gap: 12px; padding: 14px;
-  border: 2px dashed var(--red); border-radius: 16px; background: #FFF4F2; cursor: pointer; }
-.hungry.on { border-style: solid; background: #FBE3E1; }
-.hungry input { min-height: 0; width: 22px; height: 22px; accent-color: var(--red); }
-.hungry small { display: block; font-weight: 400; color: var(--ink); }
 
 /* Checkout */
 .checkout { display: flex; flex-direction: column; gap: 16px; }

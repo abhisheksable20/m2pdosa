@@ -27,7 +27,6 @@ export default function Checkout() {
   const menu = useLoad(loadMenu).data;
   const [quote, setQuote] = useState(0); // bump to re-read the kitchen
   const kitchen = useLoad(() => api("/kitchen"), [quote]).data;
-  const [hungry, setHungry] = useState(false);
   const [form, setForm] = useState({
     name: store.get("name") || "", phone: store.get("phone") || "",
     mode: "dine", table: "", notes: "", pay: "cash",
@@ -61,9 +60,7 @@ export default function Checkout() {
   const packing = take ? packAll : 0;
   const myCook = kitchen ? Math.ceil(cookMin / kitchen.tawas) : 0;
   const readyMin = kitchen && kitchen.waitMin + myCook;
-  const fast = kitchen?.hungry;
-  const rush = hungry && fast; // only while it's still offered
-  const toPay = total + packing + (rush ? fast.fee : 0);
+  const toPay = total + packing;
 
   const submit = async (e) => {
     e.preventDefault();
@@ -72,7 +69,6 @@ export default function Checkout() {
     try {
       const res = await api("/orders", {
         ...form, items: lines.map((l) => ({id: l.id, qty: l.qty, ...(l.jain && {jain: true})})),
-        ...(rush && {hungry: true, hungryFee: fast.fee}),
       });
       store.set("hasAccount", "1");
       if (mustAgree) store.set("agreed", SITE.legalUpdated);
@@ -84,7 +80,7 @@ export default function Checkout() {
     } catch (err) {
       setError(err.message);
       setBusy(false);
-      if (err.status === 409) setQuote((n) => n + 1); // I'm Hungry price moved
+      if (err.status === 409) setQuote((n) => n + 1); // the bill changed: refresh it
     }
   };
 
@@ -211,22 +207,11 @@ export default function Checkout() {
               <Clock size={28} />
               <span>
                 <small>Ready in about</small>
-                <b>{rush ? fast.waitMin + myCook : readyMin} min</b>
+                <b>{readyMin} min</b>
                 <small>{kitchen.queue ? `${kitchen.queue} order${kitchen.queue > 1 ? "s" : ""} ahead of you`
                   : "No orders ahead of you"}</small>
               </span>
             </div>
-          )}
-          {fast && (
-            <label className={`hungry ${rush ? "on" : ""}`}>
-              <input type="checkbox" checked={!!rush}
-                onChange={(e) => setHungry(e.target.checked)} />
-              <span className="grow">
-                <b>⚡ I'm Hungry · +{money(fast.fee)}</b>
-                <small>Skip the queue: ready in about {fast.waitMin + myCook} min
-                  instead of {readyMin}.</small>
-              </span>
-            </label>
           )}
           <div className="co-bill">
             <h2>Bill</h2>
@@ -250,7 +235,6 @@ export default function Checkout() {
               <p className="muted small">No packaging charge when you eat here.
                 Takeaway adds {money(packAll)} for boxes and cups.</p>
             )}
-            {rush && <p className="row between"><span>⚡ I'm Hungry</span><span>{money(fast.fee)}</span></p>}
             <p className="row between total"><span>To pay</span><span>{money(toPay)}</span></p>
             {mustAgree && (
               <div ref={agreeRef} className={`co-agree ${agreed ? "on" : ""}`}>

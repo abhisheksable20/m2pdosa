@@ -100,15 +100,6 @@ const waitMinutes = (orders, settings, now = Date.now()) => Math.ceil(
     orders.reduce((n, o) => n + minutesLeft(o, now), 0) /
     Math.max(1, settings.tawas || 1));
 
-// I'm Hungry: offered once the normal wait passes `after` minutes. It costs
-// `base` rupees, plus `step` more for every further 10 minutes of waiting.
-const HUNGRY = {after: 30, base: 20, step: 10};
-const hungryFee = (waitMin, settings) => {
-  const h = {...HUNGRY, ...settings.hungry};
-  if (waitMin <= h.after) return null;
-  return h.base + h.step * Math.floor((waitMin - h.after - 1) / 10);
-};
-
 // GET /menu (public)
 // ratings/{dishId} holds how many people gave 1..5 stars: {s1, ..., s5}.
 const ratingOf = (r = {}) => {
@@ -152,20 +143,16 @@ const getKitchen = async (req, res) => {
   const dishes = orders.reduce((n, o) =>
     n + o.items.reduce((m, i) => m + i.qty, 0), 0);
   const waitMin = waitMinutes(orders, settings);
-  const fee = hungryFee(waitMin, settings);
   res.json({
     open: settings.acceptingOrders !== false,
     queue: orders.length,
     avgPrepMin: dishes ? Math.round(cookMinutes(orders) / dishes) : null,
     waitMin,
     tawas: Math.max(1, settings.tawas || 1),
-    // Wait for the orders a priority order still queues behind.
-    hungry: fee === null ? null : {fee, waitMin: waitMinutes(
-        orders.filter((o) => rank(o) < 2), settings)},
   });
 };
 
 module.exports = {
   catalog, clearCatalog, CATALOG_CHANGED, activeOrders, clearQueue, finalPrice,
-  waitMinutes, hungryFee, HUNGRY, ratingOf, getMenu, getKitchen,
+  waitMinutes, ratingOf, getMenu, getKitchen,
 };

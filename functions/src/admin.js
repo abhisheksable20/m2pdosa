@@ -1,6 +1,6 @@
 const {admin, db} = require("./db");
-const {catalog, activeOrders, clearQueue, clearCatalog, CATALOG_CHANGED,
-  HUNGRY} = require("./catalog");
+const {catalog, activeOrders, clearQueue, clearCatalog, CATALOG_CHANGED} =
+  require("./catalog");
 const {parseOrder, nextToken} = require("./orders");
 const {recordSale} = require("./sales");
 
@@ -164,13 +164,6 @@ const updateSettings = async (req, res) => {
     }
     s.bestIds = ids;
   }
-  if ("hungry" in b) {
-    const h = b.hungry || {};
-    if (!int(h.after, 5, 120) || !int(h.base, 0, 500) || !int(h.step, 0, 200)) {
-      return bad(res);
-    }
-    s.hungry = {after: h.after, base: h.base, step: h.step};
-  }
   if ("sectionDiscounts" in b) {
     const d = b.sectionDiscounts;
     if (!d || typeof d !== "object" ||
@@ -189,10 +182,7 @@ const updateSettings = async (req, res) => {
 // GET /admin/menu: every dish with its raw fields, plus settings.
 const getMenu = async (req, res) => {
   clearCatalog();
-  const c = await catalog();
-  // Fill in I'm Hungry's default prices so the form shows what's in force.
-  res.json({...c, settings: {...c.settings,
-    hungry: {...HUNGRY, ...c.settings.hungry}}});
+  res.json(await catalog());
 };
 
 // A clean dish record from input, or null if any field is invalid.

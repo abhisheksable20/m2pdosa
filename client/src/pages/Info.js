@@ -28,9 +28,6 @@ const TERMS = [
   ["Dine-in and takeaway", `We don't deliver. Your food is served at the restaurant or packed
     for takeaway and handed over at the counter. Our Shipping & delivery policy has the
     details.`],
-  ["I'm Hungry", `When the wait is long you can pay a small extra fee, shown before you
-    order, to move your order ahead in the queue. It speeds things up but doesn't promise
-    an exact time.`],
   ["Wait times", `Wait times and token positions are estimates and can change when the
     kitchen is busy.`],
   ["Cancellations and refunds", `You can cancel before cooking starts. If we can't serve an
@@ -147,9 +144,6 @@ const REFUNDS = [
     we can't complete it for any reason, we refund what you paid for it in full.`],
   ["Wrong or unsatisfactory food", `If you get the wrong dish or something isn't right, tell
     us at the counter straight away. We'll remake it, or refund it if we can't.`],
-  ["I'm Hungry fee", `The priority fee is refunded together with the order if we cancel or
-    can't serve it. It isn't refunded because the food took longer than estimated, as wait
-    times are estimates.`],
   ["How refunds are paid", `Cash payments are refunded in cash at the counter. Online
     payments are refunded through Razorpay to the same UPI account or payment method you
     paid with. We start the refund within 2 working days of approving it, and it usually

@@ -57,9 +57,11 @@ export default function Reports() {
             <div className="card stat"><span>Paid orders</span><b>{data.orders}</b></div>
             <div className="card stat"><span>Average order</span>
               <b>{money(data.orders ? Math.round(data.revenue / data.orders) : 0)}</b></div>
-            <div className="card stat"><span>⚡ I'm Hungry fees</span>
-              <b>{money(data.hungry)}</b>
-              <small className="muted">{data.hungryOrders} priority orders</small></div>
+            {data.hungry > 0 && ( // from before I'm Hungry was removed
+              <div className="card stat"><span>⚡ I'm Hungry fees</span>
+                <b>{money(data.hungry)}</b>
+                <small className="muted">{data.hungryOrders} priority orders</small></div>
+            )}
             <div className="card stat"><span>Packaging charges</span>
               <b>{money(data.packing)}</b>
               <small className="muted">Takeaway boxes and cups</small></div>

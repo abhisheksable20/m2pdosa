@@ -3,7 +3,7 @@ const {ServerValue} = require("firebase-admin/database");
 const {db, istDay, ORDER_ID, ownOrder} = require("./db");
 const {newSession, setCookie} = require("./session");
 const {newKey} = require("./recovery");
-const {catalog, activeOrders, clearQueue, finalPrice, waitMinutes, hungryFee} =
+const {catalog, activeOrders, clearQueue, finalPrice, waitMinutes} =
   require("./catalog");
 const razorpay = require("./razorpay");
 
@@ -77,18 +77,10 @@ const create = async (req, res) => {
   const {error, amount, fields} = parseOrder(b, menu, settings);
   if (error) return bad(res, error);
 
-  // I'm Hungry: charge today's price, and only if the customer saw it.
-  let fee = null;
+  // I'm Hungry (paying to jump the queue) is gone: refuse it from old pages.
   if (b.hungry === true) {
-    fee = hungryFee(waitMinutes(await activeOrders(), settings), settings);
-    if (fee === null) {
-      return res.status(409).json({error: "The wait is short now, so I'm " +
-        "Hungry isn't needed. Please send your order again."});
-    }
-    if (b.hungryFee !== fee) {
-      return res.status(409).json({error: `I'm Hungry now costs ₹${fee}. ` +
-        "Please check and send your order again."});
-    }
+    return res.status(409).json({error: "Priority orders are no longer " +
+      "offered. Please send your order again."});
   }
 
   let uid = req.uid;
@@ -114,9 +106,7 @@ const create = async (req, res) => {
     uid,
     token,
     ...fields,
-    hungry: fee !== null || null,
-    hungryFee: fee,
-    total: amount + (fee || 0),
+    total: amount,
     status: "pending",
     active: true,
     createdAt: now,

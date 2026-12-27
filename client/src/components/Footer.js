@@ -1,5 +1,5 @@
 import {Link, useLocation} from "react-router-dom";
-import {api, useLoad} from "../api";
+import {loadKitchen, useLoad} from "../api";
 import {SITE, tel, wa, fmtPhone} from "../site";
 import {Arrow, Clock, Icon, P} from "./icons";
 
@@ -39,10 +39,13 @@ const Links = ({title, items}) => (
 export default function Footer() {
   const {pathname} = useLocation();
   const cta = !NO_CTA.test(pathname);
-  const kitchen = useLoad(() => cta ? api("/kitchen") : Promise.resolve(null),
-    [cta, pathname]).data;
+  const kitchen = useLoad(() => cta ? loadKitchen() : Promise.resolve(null),
+    [cta]).data;
   // A new order waits for the queue, then for its own dish.
-  const mins = kitchen && kitchen.waitMin + (kitchen.avgPrepMin || DISH_MIN);
+  const [title, body] = kitchen && !kitchen.open ?
+    ["We're closed right now", "Have a look at the menu and order next time you're here."] :
+    [kitchen ? `Hot dosas in about ${kitchen.waitMin + (kitchen.avgPrepMin || DISH_MIN)}\u00a0min` :
+      "Fresh off the tawa, made for you", COLLECT];
   const actions = contactLinks();
   const social = Object.entries(SITE.social).filter(([, url]) => url);
   if (SITE.whatsapp) social.push(["WhatsApp", wa(SITE.whatsapp)]);
@@ -52,23 +55,11 @@ export default function Footer() {
       {cta && (
         <div className="wrap foot-cta-wrap">
           <div className="foot-cta">
-            {kitchen && !kitchen.open ? (
-              <div>
-                <p className="foot-cta-title">We're closed right now</p>
-                <p>Have a look at the menu and order next time you're here.</p>
-              </div>
-            ) : kitchen ? (
-              <div>
-                <span className="open-pill"><i />Open now</span>
-                <p className="foot-cta-title">Hot dosas in about {mins}{"\u00a0"}min</p>
-                <p>{COLLECT}</p>
-              </div>
-            ) : (
-              <div>
-                <p className="foot-cta-title">Fresh off the tawa, made for you</p>
-                <p>{COLLECT}</p>
-              </div>
-            )}
+            <div>
+              {kitchen?.open && <span className="open-pill"><i />Open now</span>}
+              <p className="foot-cta-title">{title}</p>
+              <p>{body}</p>
+            </div>
             <Link to="/menu" className="foot-cta-btn">See the menu<span><Arrow size={18} /></span></Link>
           </div>
         </div>

@@ -4,8 +4,8 @@ import {money, useLoad} from "../api";
 import {adminApi, itemsText, today, when} from "./firebase";
 import PageHead from "./ui";
 import {Spinner} from "../components/Skeleton";
+import {PAID} from "../orderStatus";
 
-const PAID = ["preparing", "ready", "served"];
 const STATUS = {pending: "Waiting", accepted: "Unpaid", preparing: "Cooking",
   ready: "Ready", served: "Served", rejected: "Rejected",
   expired: "Expired"};

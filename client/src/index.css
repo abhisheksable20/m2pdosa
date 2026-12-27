@@ -232,9 +232,9 @@ th { border-top: 0; font-size: 13px; color: var(--muted); }
 .last-head span { font-size: 13px; color: var(--muted); }
 .last-order ul { margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 10px; }
 .last-order li { display: flex; align-items: center; gap: 12px; }
-.last-pic { flex: none; width: 44px; height: 44px; display: grid; place-items: center; overflow: hidden;
+.dish-thumb { flex: none; width: 44px; height: 44px; display: grid; place-items: center; overflow: hidden;
   border-radius: 12px; background: var(--marigold-tint); border: 1px solid #F2E2B8; }
-.last-pic img { width: 100%; height: 100%; object-fit: cover; }
+.dish-thumb img { width: 100%; height: 100%; object-fit: cover; }
 .last-name { flex: 1; min-width: 0; font: 600 15px/1.25 var(--display); }
 .last-name small { margin-left: 6px; padding: 1px 6px; border-radius: 6px; background: var(--jain); color: #fff;
   font: 700 10px var(--display); letter-spacing: 0.04em; text-transform: uppercase; vertical-align: 2px; }
@@ -875,7 +875,6 @@ h2.co-title, .co-title h2 { display: flex; align-items: center; justify-content:
 .ticket { display: flex; flex-direction: column; gap: 10px; padding: 14px; background: #fff;
   border: 1px solid var(--a-line); border-left: 4px solid var(--c); border-radius: 14px;
   box-shadow: 0 2px 8px rgb(36 26 40 / 0.06); }
-.ticket.is-hungry { border-left-color: var(--red); }
 .ticket-row { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
 .tok { font: 800 28px/1 var(--display); }
 .age { padding: 2px 8px; border-radius: 999px; background: #F1EEF2; color: var(--muted); font: 600 12px var(--display); }
@@ -1274,9 +1273,6 @@ h2.co-title, .co-title h2 { display: flex; align-items: center; justify-content:
 .ready-now ul { margin: 12px 0 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 10px; }
 .ready-now li { display: flex; align-items: center; gap: 12px; color: var(--ink); font: 600 16px var(--display); }
 .ready-now p { margin-top: 12px; padding-top: 10px; border-top: 1px dashed #9CCFA9; font-size: 14px; }
-.order-pic { flex: none; width: 44px; height: 44px; display: grid; place-items: center; overflow: hidden;
-  border-radius: 12px; background: var(--marigold-tint); border: 1px solid #F2E2B8; }
-.order-pic img { width: 100%; height: 100%; object-fit: cover; }
 .order-line { display: flex; align-items: center; gap: 12px; padding: 8px 0; border-bottom: 1px dashed var(--line); }
 .order-line .grow { display: flex; flex-direction: column; gap: 2px; }
 .order-line b { font: 600 15px var(--display); }

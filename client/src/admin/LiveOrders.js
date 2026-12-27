@@ -22,8 +22,6 @@ const COOKING = ["preparing", "ready"];
 
 // While any order needs approval, a two-note chime repeats this often.
 const RING_MS = 4000;
-// Same as the server: unpaid accepted orders expire after this.
-const PAY_MS = 15 * 60 * 1000;
 
 // One shared audio context. Browsers keep it silent until the page is tapped.
 let audio = null;
@@ -45,8 +43,7 @@ const chime = () => {
   });
 };
 const minutesAgo = (t) => Math.max(0, Math.round((Date.now() - t) / 60000));
-const expiresIn = (o) => Math.max(0,
-  Math.ceil(((o.acceptedAt || o.createdAt) + PAY_MS - Date.now()) / 60000));
+const expiresIn = (o) => Math.max(0, Math.ceil((o.payBy - Date.now()) / 60000));
 
 // Served one by one: cooked dishes still waiting at the counter.
 const waiting = (o) => o.serve === "each" ?
@@ -78,12 +75,13 @@ export default function LiveOrders() {
     const timer = setInterval(chime, RING_MS);
     return () => clearInterval(timer);
   }, [ringing]);
-  // Any tap on the page lets the browser play sound.
+  // The first tap anywhere on the page lets the browser play sound.
+  const unlock = useCallback(() => sound().resume().then(() => setMuted(false)), []);
   useEffect(() => {
-    const unlock = () => sound().resume().then(() => setMuted(false));
+    if (!muted) return undefined;
     window.addEventListener("pointerdown", unlock);
     return () => window.removeEventListener("pointerdown", unlock);
-  }, []);
+  }, [muted, unlock]);
 
   const run = async (key, call) => {
     setBusy(key);
@@ -117,7 +115,7 @@ export default function LiveOrders() {
         )}
       </PageHead>
       {muted && (
-        <button className="sound-off" onClick={() => sound().resume().then(() => setMuted(false))}>
+        <button className="sound-off" onClick={unlock}>
           🔔 Tap here to turn on the order sound
         </button>
       )}
@@ -134,7 +132,7 @@ export default function LiveOrders() {
                 {list.map((o) => {
                   const partial = o.status !== status;
                   return (
-                  <article key={o.id} className={`ticket ${o.hungry ? "is-hungry" : ""}`}>
+                  <article key={o.id} className="ticket">
                     <div className="ticket-row">
                       <b className="tok">#{o.token}</b>
                       {partial && <span className="tag">Dish {o.items.filter((i) => i.ready).length} of {o.items.length}</span>}
@@ -146,7 +144,6 @@ export default function LiveOrders() {
                       {o.items.some((i) => i.jain) && (
                         <span className="tag tag-jain">JAIN ×{o.items.reduce((n, i) => n + (i.jain ? i.qty : 0), 0)}</span>
                       )}
-                      {o.hungry && <span className="tag tag-red">⚡ I'm Hungry</span>}
                       {o.counter && <span className="tag tag-soft">Counter</span>}
                       <span className="tag">
                         {o.mode === "take" ? "Takeaway" : o.table ? `Table ${o.table}` : "Dine-in"}

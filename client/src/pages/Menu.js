@@ -1,7 +1,7 @@
 import {useEffect, useMemo, useRef, useState} from "react";
 import {Link, useSearchParams} from "react-router-dom";
-import {api, loadMe, loadMenu, useLoad} from "../api";
-import {cartLines, useCart} from "../cart";
+import {loadKitchen, loadMe, loadMenu, useLoad} from "../api";
+import {useCart} from "../cart";
 import DishRow from "../components/DishRow";
 import BasketBar from "../components/BasketBar";
 import DishSheet from "../components/DishSheet";
@@ -14,9 +14,9 @@ const sectionId = (name) => `s-${name.toLowerCase().replace(/[^a-z0-9]+/g, "-")}
 
 export default function Menu() {
   const {data, error} = useLoad(loadMenu);
-  const kitchen = useLoad(() => api("/kitchen")).data;
+  const kitchen = useLoad(loadKitchen).data;
   const mine = useLoad(loadMe).data;
-  const {cart, jainMode} = useCart();
+  const {jainMode} = useCart();
   const [params] = useSearchParams();
   const [query, setQuery] = useState("");
   const [active, setActive] = useState("");
@@ -39,8 +39,6 @@ export default function Menu() {
   const q = query.trim().toLowerCase();
   const found = q && items.filter((i) =>
     `${i.name} ${i.desc || ""}`.toLowerCase().includes(q));
-  const {lines} = cartLines(cart, all);
-  const cookMin = lines.reduce((n, l) => n + l.qty * l.prepMin, 0);
 
   // Highlight the chip of the section being read; open on ?cat= if given.
   useEffect(() => {
@@ -105,7 +103,7 @@ export default function Menu() {
         </section>
       ))}
 
-      <BasketBar wait={kitchen ? kitchen.waitMin + Math.ceil(cookMin / kitchen.tawas) : null} />
+      <BasketBar kitchen={kitchen} />
       {open && (
         <DishSheet item={open.item} quick={open.quick} best={best.has(open.item.id)}
           myStars={mine?.ratings?.[open.item.id]} onClose={() => setOpen(null)} />

@@ -1,6 +1,6 @@
 const {admin, db} = require("./db");
-const {catalog, activeOrders, clearQueue, clearCatalog, CATALOG_CHANGED} =
-  require("./catalog");
+const {catalog, activeOrders, clearQueue, clearCatalog, CATALOG_CHANGED,
+  payBy} = require("./catalog");
 const {parseOrder, nextToken} = require("./orders");
 const {recordSale} = require("./sales");
 
@@ -48,7 +48,9 @@ const requireAdmin = async (req, res, next) => {
 const listOrders = async (req, res) => {
   clearQueue();
   const [orders, {settings}] = await Promise.all([activeOrders(), catalog()]);
-  res.json({orders, open: settings.acceptingOrders !== false});
+  // When each unpaid order expires, so the board needn't know the rule.
+  res.json({orders: orders.map((o) => o.status === "accepted" ?
+    {...o, payBy: payBy(o)} : o), open: settings.acceptingOrders !== false});
 };
 
 // POST /admin/orders/:id/status {status}
@@ -98,7 +100,7 @@ const setItemStatus = async (req, res) => {
         const next = items.every((l) => l.served) ? "served" :
           items.every((l) => l.ready) ? "ready" : o.status;
         return {...o, items, ...(next !== o.status && {status: next,
-          active: next !== "served", [`${next}At`]: now})};
+          active: !DONE.includes(next), [`${next}At`]: now})};
       });
   if (!committed || !snapshot.exists()) {
     return res.status(409).json({error: "Order changed. Refresh and retry."});

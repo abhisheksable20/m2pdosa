@@ -82,3 +82,8 @@ export function cartLines(cart, items) {
 
 // Packaging for these lines if taken away: each dish's charge per one.
 export const packingOf = (lines) => lines.reduce((n, l) => n + l.qty * (l.pack || 0), 0);
+
+// Minutes until these lines would be ready: the paid queue, then their own
+// cooking spread over the tawas. Null until the kitchen is known.
+export const readyIn = (lines, kitchen) => kitchen && kitchen.waitMin +
+  Math.ceil(lines.reduce((n, l) => n + l.qty * l.prepMin, 0) / kitchen.tawas);

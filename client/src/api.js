@@ -52,6 +52,21 @@ export const loadMe = (fresh) => {
   }
   return meRequest;
 };
+// The kitchen's queue and wait. Pages and the footer share one copy for a few
+// seconds; pass fresh = true to always ask the server.
+let kitchenRequest = null;
+let kitchenAt = 0;
+export const loadKitchen = (fresh) => {
+  if (fresh || Date.now() - kitchenAt > 10000) {
+    kitchenAt = Date.now();
+    kitchenRequest = api("/kitchen").catch((err) => {
+      kitchenAt = 0;
+      throw err;
+    });
+  }
+  return kitchenRequest;
+};
+
 export const forgetMe = () => {
   meAt = 0;
 };

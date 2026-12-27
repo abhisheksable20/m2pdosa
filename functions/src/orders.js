@@ -3,8 +3,8 @@ const {ServerValue} = require("firebase-admin/database");
 const {db, istDay, ORDER_ID, ownOrder} = require("./db");
 const {newSession, setCookie} = require("./session");
 const {newKey} = require("./recovery");
-const {catalog, activeOrders, clearQueue, finalPrice, waitMinutes, payBy} =
-  require("./catalog");
+const {catalog, activeOrders, clearQueue, finalPrice, waitMinutes, payBy,
+  paidOnly} = require("./catalog");
 const razorpay = require("./razorpay");
 
 const PAID = ["preparing", "ready", "served"];
@@ -124,7 +124,8 @@ const get = async (req, res) => {
   const id = req.params.id;
   const notFound = () => res.status(404).json({error: "Order not found"});
   if (!ORDER_ID.test(id)) return notFound();
-  const [{settings}, queue] = await Promise.all([catalog(), activeOrders()]);
+  const [{menu, settings}, queue] =
+    await Promise.all([catalog(), activeOrders()]);
   const i = queue.findIndex((q) => q.id === id);
   // Around an online payment the cached copy may be out of date.
   const o = i >= 0 && queue[i].status !== "accepted" ? queue[i] :
@@ -134,22 +135,16 @@ const get = async (req, res) => {
   if (await razorpay.recheck(id, o)) return get(req, res);
   // eslint-disable-next-line no-unused-vars
   const {id: _, ...order} = forCustomer(o);
+  // Each dish's photo, so the page needn't load the whole menu.
+  order.items = o.items.map((l) => ({...l, img: menu?.[l.id]?.img || null}));
   if (o.status === "accepted") {
     order.payOnline = razorpay.enabled;
     order.payBy = payBy(o);
   }
   if (o.active) {
-    // Paid orders ahead of this one; unpaid ones may never be cooked.
-    const ahead = (i < 0 ? queue : queue.slice(0, i))
-        .filter((q) => q.id !== id && PAID.includes(q.status));
+    const ahead = paidOnly(i < 0 ? queue : queue.slice(0, i));
     order.ahead = ahead.length;
     order.waitMin = waitMinutes([...ahead, o], settings);
-    // Earlier orders, not yet cooking, that I'm Hungry put this one ahead of.
-    if (o.hungry) {
-      order.jumped = queue.filter((q) => !q.hungry &&
-        q.createdAt < o.createdAt &&
-        ["pending", "accepted"].includes(q.status)).length;
-    }
   }
   res.json({id, ...order});
 };

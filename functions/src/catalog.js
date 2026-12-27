@@ -54,10 +54,13 @@ const clearCatalog = () => {
   menuCache = null;
 };
 
-// Cooking order: food already on the tawa, then I'm Hungry orders, then the
-// rest; oldest first within each group.
+// Cooking order: food already on the tawa, then the rest; oldest first
+// within each group.
 const STARTED = ["preparing", "ready"];
-const rank = (o) => STARTED.includes(o.status) ? 0 : o.hungry ? 1 : 2;
+const rank = (o) => STARTED.includes(o.status) ? 0 : 1;
+// Paid orders: only these count toward the wait, as an unpaid one may
+// never be cooked.
+const paidOnly = (orders) => orders.filter((o) => STARTED.includes(o.status));
 
 // An accepted order must be paid within this time, or it expires.
 const PAY_MS = 15 * 60 * 1000;
@@ -67,10 +70,18 @@ const payBy = (o) => (o.acceptedAt || o.createdAt) + PAY_MS;
 const overdue = (o, now) => o.status === "accepted" && !o.paidOnline &&
   now > payBy(o) && !(o.rzpAt && now - o.rzpAt < PAYING_MS);
 
+// Razorpay is asked about an overdue order at most once a minute, so the
+// queue doesn't wait on it at every load.
+const askedAt = new Map();
+const ASK_MS = 60 * 1000;
+
 // Moves one unpaid order out of the queue: "expired", "paid" if Razorpay
-// says it was paid after all, or "kept" if that couldn't be checked.
+// says it was paid after all, or "kept" if that couldn't be checked yet.
 const expire = async (id, order) => {
   if (order.rzp) {
+    if (Date.now() - (askedAt.get(id) || 0) < ASK_MS) return "kept";
+    askedAt.set(id, Date.now());
+    if (askedAt.size > 500) askedAt.delete(askedAt.keys().next().value);
     // Required here: razorpay.js needs this file first.
     const paid = await require("./razorpay").confirm(id, order)
         .catch(() => null);
@@ -96,11 +107,15 @@ const loadQueue = async () => {
     const o = {id: s.key, ...s.val()};
     (overdue(o, now) ? late : list).push(o);
   });
-  const outcome = await Promise.all(late.map((o) => expire(o.id, o)
-      .catch(() => "kept")));
-  // A late payment moved an order on the tawa: load it as it is now.
-  if (outcome.includes("paid")) return loadQueue();
-  list.push(...late.filter((o, n) => outcome[n] === "kept"));
+  const outcome = await Promise.all(late.map(async (o) => {
+    const done = await expire(o.id, o).catch(() => "kept");
+    // Paid after all: it's on the tawa now, so read it as it is.
+    if (done === "paid") {
+      return {id: o.id, ...(await db.ref(`orders/${o.id}`).get()).val()};
+    }
+    return done === "kept" && o;
+  }));
+  list.push(...outcome.filter(Boolean));
   return list.sort((a, b) => rank(a) - rank(b) || a.createdAt - b.createdAt);
 };
 
@@ -175,7 +190,7 @@ const getMenu = async (req, res) => {
 // orders count: an unpaid one may never be cooked.
 const getKitchen = async (req, res) => {
   const [{settings}, queue] = await Promise.all([catalog(), activeOrders()]);
-  const orders = queue.filter((o) => STARTED.includes(o.status));
+  const orders = paidOnly(queue);
   const dishes = orders.reduce((n, o) =>
     n + o.items.reduce((m, i) => m + i.qty, 0), 0);
   const waitMin = waitMinutes(orders, settings);
@@ -190,5 +205,5 @@ const getKitchen = async (req, res) => {
 
 module.exports = {
   catalog, clearCatalog, CATALOG_CHANGED, activeOrders, clearQueue, finalPrice,
-  waitMinutes, ratingOf, getMenu, getKitchen, payBy,
+  waitMinutes, ratingOf, getMenu, getKitchen, payBy, paidOnly,
 };

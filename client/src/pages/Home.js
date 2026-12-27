@@ -1,6 +1,6 @@
 import {useState} from "react";
 import {Link, useNavigate} from "react-router-dom";
-import {api, loadMe, loadMenu, money, useLoad} from "../api";
+import {loadKitchen, loadMe, loadMenu, money, useLoad} from "../api";
 import {cartKey, useCart, useDish} from "../cart";
 import DishSheet from "../components/DishSheet";
 import {prepText} from "../components/DishRow";
@@ -8,6 +8,7 @@ import {Arrow, Clock, Plate, Plus, Repeat, Sparkle} from "../components/icons";
 import Stepper from "../components/Stepper";
 import {PAID, STATUS, itemsText} from "../orderStatus";
 import {Skeleton} from "../components/Skeleton";
+import DishPic from "../components/DishPic";
 
 const STEPS = [
   ["Pick your dosas", "Add to the basket and send your order."],
@@ -84,9 +85,7 @@ function Welcome({me, onAgain, photos}) {
           <ul>
             {last.items.slice(0, SHOW).map((l) => (
               <li key={cartKey(l.id, l.jain)}>
-                <span className="last-pic">
-                  {photos.get(l.id) ? <img src={photos.get(l.id)} alt="" loading="lazy" /> : <Plate size={34} />}
-                </span>
+                <DishPic src={photos.get(l.id)} size={34} />
                 <span className="last-name">{l.name}{l.jain && <small>Jain</small>}</span>
                 <span className="last-qty">×{l.qty}</span>
               </li>
@@ -110,7 +109,7 @@ export default function Home() {
   const {cart, change, jainMode} = useCart();
   const [choose, setChoose] = useState(null); // {item, then}
   const menu = useLoad(loadMenu);
-  const kitchen = useLoad(() => api("/kitchen")).data;
+  const kitchen = useLoad(loadKitchen).data;
   const me = useLoad(loadMe).data;
 
   const items = menu.data?.items || [];

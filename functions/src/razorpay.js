@@ -13,6 +13,8 @@ const secret = () => keySecret.value().trim();
 // Public Key ID (not secret), set in functions/.env.mumbaipunedosa.
 const KEY_ID = process.env.RAZORPAY_KEY_ID || "";
 const OPEN_MS = 30 * 60 * 1000; // How long a payment is looked for.
+// Orders a payment can still start cooking: waiting, or expired meanwhile.
+const PAYABLE = ["accepted", "expired"];
 
 const call = async (path, body) => {
   const auth = Buffer.from(`${KEY_ID}:${secret()}`)
@@ -61,7 +63,7 @@ const confirm = async (id, o) => {
     // already rejected or paid at the counter, the money is owed back:
     // the customer and staff both see a refund note.
     // An order that expired while the customer was paying still counts.
-    started = ["accepted", "expired"].includes(cur.status);
+    started = PAYABLE.includes(cur.status);
     if (started) {
       Object.assign(cur, {status: "preparing", preparingAt: paid.at,
         pay: "upi", active: true});
@@ -150,7 +152,7 @@ const check = async (req, res) => {
 // even if the window was closed early. At most every 15 s per order.
 const lastCheck = new Map();
 const recheck = async (id, o) => {
-  if (!["accepted", "expired"].includes(o.status) || o.paidOnline || !o.rzp ||
+  if (!PAYABLE.includes(o.status) || o.paidOnline || !o.rzp ||
       Date.now() - (o.rzpAt || 0) > OPEN_MS ||
       Date.now() - (lastCheck.get(id) || 0) < 15000) return false;
   lastCheck.set(id, Date.now());

@@ -1,10 +1,11 @@
 import {useEffect, useState} from "react";
 import {Link, useLocation, useNavigate, useParams} from "react-router-dom";
-import {api, forgetMe, loadMenu, money, useLoad} from "../api";
+import {api, forgetMe, money} from "../api";
 import {cartKey, useCart} from "../cart";
 import {JainTag} from "../components/Jain";
 import KeyCard from "../components/KeyCard";
-import {Arrow, Icon, P, Plate, Star} from "../components/icons";
+import {Arrow, Icon, P, Star} from "../components/icons";
+import DishPic from "../components/DishPic";
 import {PageSkeleton} from "../components/Skeleton";
 import {SITE} from "../site";
 
@@ -15,18 +16,25 @@ const STATIONS = [
 const POLL_MS = 10000;
 const PAY = {upi: "UPI", cash: "Cash"};
 
-// Served one by one: some dishes are cooked while others are still on the tawa.
-const partial = (o) => o.serve === "each" && o.status === "preparing" && o.items.some((l) => l.ready);
-// Cooked and waiting at the counter.
-const waiting = (o) => partial(o) ? o.items.filter((l) => l.ready && !l.served) : [];
-const onTawa = (o) => o.items.filter((l) => !l.ready);
+// Served one by one, part way through: dishes cooked and waiting at the
+// counter, and dishes still on the tawa. Null for any other order.
+const progress = (o) => o.serve === "each" && o.status === "preparing" &&
+  o.items.some((l) => l.ready) ? {
+    waiting: o.items.filter((l) => l.ready && !l.served),
+    onTawa: o.items.filter((l) => !l.ready),
+  } : null;
 // Self-service: everyone collects at the counter.
 const collect = (o) => `Collect your food at the counter. Show token ${o.token}.`;
 
-const headline = (o) => partial(o) ? [
-  `${o.items.length - onTawa(o).length} of ${o.items.length} dishes ready`,
-  `${waiting(o).length ? `Collect ${waiting(o).length > 1 ? "them" : "it"} at the counter while ${waiting(o).length > 1 ? "they're" : "it's"} hot. ` : ""}${onTawa(o).length === 1 ? "The last one is" : `The other ${onTawa(o).length} are`} on the tawa.`,
-] : ({
+const partialHeadline = (o, {waiting, onTawa}) => {
+  const many = waiting.length > 1;
+  const pickUp = waiting.length ?
+    `Collect ${many ? "them" : "it"} at the counter while ${many ? "they're" : "it's"} hot. ` : "";
+  const rest = onTawa.length === 1 ? "The last one is" : `The other ${onTawa.length} are`;
+  return [`${o.items.length - onTawa.length} of ${o.items.length} dishes ready`, `${pickUp}${rest} on the tawa.`];
+};
+
+const headline = (o, part) => part ? partialHeadline(o, part) : ({
   pending: ["Order sent!", "Waiting for the kitchen to accept it."],
   accepted: ["Accepted! Now pay to start", `The kitchen has your order. Pay ${o.payOnline ? "here or " : ""}at the counter and it goes on the tawa.`],
   preparing: ["On the tawa", "Paid, thank you. Your food is cooking."],
@@ -66,10 +74,6 @@ const Train = () => (
   </svg>
 );
 
-const DishPic = ({src}) => (
-  <span className="order-pic">{src ? <img src={src} alt="" loading="lazy" /> : <Plate size={30} />}</span>
-);
-
 // Five tappable stars; sending one rates the dish straight away.
 function RateDish({line, stars, onRate}) {
   return (
@@ -103,7 +107,6 @@ export default function Order() {
   const [paying, setPaying] = useState(false);
   const [payMsg, setPayMsg] = useState("");
   const [refresh, setRefresh] = useState(0);
-  const menu = useLoad(loadMenu).data;
 
   useEffect(() => {
     if (state?.recoveryKey) navigate(pathname, {replace: true, state: null});
@@ -137,12 +140,14 @@ export default function Order() {
     };
   }, [id, refresh]);
 
-  const ticking = !!eta || !!order?.payBy;
+  // The cooking clock shows seconds; the pay deadline only minutes.
+  const tickMs = eta ? 1000 : order?.payBy ? 30000 : 0;
   useEffect(() => {
-    if (!ticking) return undefined;
-    const t = setInterval(() => setNow(Date.now()), 1000);
+    if (!tickMs) return undefined;
+    setNow(Date.now());
+    const t = setInterval(() => setNow(Date.now()), tickMs);
     return () => clearInterval(t);
-  }, [ticking]);
+  }, [tickMs]);
 
   if (error) {
     return (
@@ -155,7 +160,8 @@ export default function Order() {
   if (!order) return <PageSkeleton rows={3} />;
 
   const at = STATIONS.findIndex(([s]) => s === order.status);
-  const [title, sub] = headline(order);
+  const part = progress(order);
+  const [title, sub] = headline(order, part);
   const rate = (dish, stars) => {
     setOrder((o) => ({...o, rated: {...o.rated, [dish]: stars}}));
     setRateMsg("");
@@ -209,7 +215,6 @@ export default function Order() {
     navigate("/checkout");
   };
   const cooking = order.active && order.status === "preparing";
-  const photo = (l) => menu?.items.find((i) => i.id === l.id)?.img;
   const left = eta ? Math.max(0, eta.end - now) : 0;
   const done = eta && eta.end > eta.start ?
     Math.min(1, Math.max(0, (now - eta.start) / (eta.end - eta.start))) : 1;
@@ -226,7 +231,6 @@ export default function Order() {
             <b>{order.token}</b>
           </div>
           <div className="ticket-meta">
-            {order.hungry && order.active && <span className="tag tag-red">⚡ Priority</span>}
             <b>{order.name}</b>
             <span>{order.mode === "take" ? "Takeaway" : order.table ? `Dine-in · Table ${order.table}` : "Dine-in"}</span>
             <span>{when(order.createdAt)}</span>
@@ -237,7 +241,7 @@ export default function Order() {
           <h1>{title}</h1>
           <p className="muted">{sub}</p>
         </div>
-        {partial(order) ? (
+        {part ? (
           <div className="dish-progress" aria-hidden="true">
             {order.items.map((l) => <i key={cartKey(l.id, l.jain)} className={l.ready ? "done" : ""} />)}
           </div>
@@ -303,18 +307,17 @@ export default function Order() {
           <p>
             <b>Waiting for the kitchen</b>
             {`Your timer starts when your food goes on the tawa. Expected wait about ${order.waitMin} min.`}
-            {order.jumped > 0 && ` ⚡ Priority put you ahead of ${order.jumped} other${order.jumped > 1 ? "s" : ""}.`}
           </p>
         </section>
       )}
 
-      {waiting(order).length > 0 && (
+      {part?.waiting.length > 0 && (
         <section className="ready-now" aria-labelledby="ready-h">
           <h2 id="ready-h"><span className="live-dot" />Ready now</h2>
           <ul>
-            {waiting(order).map((l) => (
+            {part.waiting.map((l) => (
               <li key={cartKey(l.id, l.jain)}>
-                <DishPic src={photo(l)} />
+                <DishPic src={l.img} />
                 <span>{l.qty > 1 && `${l.qty} × `}{l.name}{l.jain && <JainTag text="Jain" />}</span>
               </li>
             ))}
@@ -330,9 +333,14 @@ export default function Order() {
               <small>{left ? "min left" : "any moment"}</small></span>
           </span>
           <p>
-            <b>{partial(order) ? `${onTawa(order).length === 1 ? onTawa(order)[0].name : `The other ${onTawa(order).length} dishes`} ${left ? `in about ${mins} min` : "any moment"}`
-              : left ? `Ready in about ${mins} min` : "Almost ready"}</b>
-            {partial(order) ? "Still on the tawa." : "Your food is on the tawa."}
+            {part ? <>
+              <b>{part.onTawa.length === 1 ? part.onTawa[0].name : `The other ${part.onTawa.length} dishes`}{" "}
+                {left ? `in about ${mins} min` : "any moment"}</b>
+              Still on the tawa.
+            </> : <>
+              <b>{left ? `Ready in about ${mins} min` : "Almost ready"}</b>
+              Your food is on the tawa.
+            </>}
           </p>
         </section>
       )}
@@ -357,7 +365,7 @@ export default function Order() {
         <h2 id="items-h">Your order</h2>
         {order.items.map((l) => (
           <div key={cartKey(l.id, l.jain)} className="order-line">
-            <DishPic src={photo(l)} />
+            <DishPic src={l.img} />
             <span className="grow">
               <b>{l.qty > 1 && `${l.qty} × `}{l.name}{l.jain && <JainTag text="Jain" />}</b>
               {order.serve === "each" && cooking && (

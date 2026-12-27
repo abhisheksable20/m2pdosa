@@ -1,7 +1,7 @@
 import {lazy, Suspense, useEffect, useRef, useState} from "react";
 import {Link, useNavigate} from "react-router-dom";
-import {api, forgetMe, loadMenu, money, store, useLoad} from "../api";
-import {cartLines, packingOf, useCart} from "../cart";
+import {api, forgetMe, loadKitchen, loadMenu, money, store, useLoad} from "../api";
+import {cartLines, packingOf, readyIn, useCart} from "../cart";
 import {prepText} from "../components/DishRow";
 import {Arrow, Clock, Icon, P, Plate, Trash} from "../components/icons";
 import Stepper from "../components/Stepper";
@@ -26,7 +26,7 @@ export default function Checkout() {
   const {cart, change, clear} = useCart();
   const menu = useLoad(loadMenu).data;
   const [quote, setQuote] = useState(0); // bump to re-read the kitchen
-  const kitchen = useLoad(() => api("/kitchen"), [quote]).data;
+  const kitchen = useLoad(() => loadKitchen(quote > 0), [quote]).data;
   const [form, setForm] = useState({
     name: store.get("name") || "", phone: store.get("phone") || "",
     mode: "dine", table: "", notes: "", pay: "cash",
@@ -46,20 +46,18 @@ export default function Checkout() {
     const obs = new IntersectionObserver(([e]) => setSendSeen(e.isIntersecting));
     obs.observe(el);
     return () => obs.disconnect();
-  });
+  }, []);
 
   const set = (k) => (e) => setForm({...form, [k]: e.target.value});
   const {lines, dropped, total} = cartLines(cart, menu?.items || []);
   const count = lines.reduce((n, l) => n + l.qty, 0);
   // This cart's cook time, on top of the orders already in the queue.
-  const cookMin = lines.reduce((n, l) => n + l.qty * l.prepMin, 0);
   // Boxes and cups, charged per dish only for takeaway.
   const packOf = lines.filter((l) => l.pack > 0);
   const packAll = packingOf(packOf);
   const take = form.mode === "take";
   const packing = take ? packAll : 0;
-  const myCook = kitchen ? Math.ceil(cookMin / kitchen.tawas) : 0;
-  const readyMin = kitchen && kitchen.waitMin + myCook;
+  const readyMin = readyIn(lines, kitchen);
   const toPay = total + packing;
 
   const submit = async (e) => {

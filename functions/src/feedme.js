@@ -19,9 +19,20 @@ const reason = (d, times, best) =>
   best ? ["best", "Best seller"] :
   d.serves > 1 ? ["share", `Serves ${d.serves}`] : ["pick", "Chef's pick"];
 
-// POST /feedme {budget, people, noCheese, jain, seed}: a basket that fits the
-// budget, one main per person plus sides, built from the customer's own
-// history when they have one and from best sellers and ratings otherwise.
+// Dish ids the client sends back: kept lines (with their qty) and dishes to
+// leave out. Anything malformed is ignored rather than refused.
+const ids = (a, n) => Array.isArray(a) ?
+  a.slice(0, n).filter((x) => typeof x === "string" && x.length <= 40) : [];
+const kept = (a) => Array.isArray(a) ? a.slice(0, 20).filter((l) =>
+  l && typeof l.id === "string" && l.id.length <= 40 &&
+  Number.isInteger(l.qty) && l.qty >= 1 && l.qty <= 20) : [];
+
+// POST /feedme {budget, people, noCheese, jain, seed, swap, keep, avoid}: a
+// basket that fits the budget, one main per person plus sides, built from the
+// customer's own history when they have one and from best sellers and
+// ratings otherwise. To swap one dish the client sends its id as swap, the
+// other lines as keep [{id, qty}] and the dishes swapped out so far as avoid
+// [id]; only that dish is replaced.
 const feedMe = async (req, res) => {
   const b = req.body || {};
   const budget = Number.isInteger(b.budget) ? b.budget : 0;
@@ -70,19 +81,35 @@ const feedMe = async (req, res) => {
       })
       .sort((x, y) => y.score - x.score);
 
-  const mains = dishes.filter((d) => !SIDES.includes(d.category));
-  const sides = dishes.filter((d) => SIDES.includes(d.category));
+  const side = (d) => SIDES.includes(d.category);
+  const avoid = new Set(ids(b.avoid, 50));
+  const fresh = (d) => !avoid.has(d.id);
+  // Without a fresh dish that fits, a swap may bring an avoided one back.
+  const mains = dishes.filter((d) => !side(d));
+  const mainsFresh = mains.filter(fresh);
+  const sides = [...dishes.filter((d) => side(d) && fresh(d)),
+    ...dishes.filter((d) => side(d) && !fresh(d))];
   const cheapest = Math.min(...mains.map((d) => d.price));
   const picked = new Map();
   let left = budget;
   let fed = 0;
+  let extra = 0;
   const add = (d) => {
     const p = picked.get(d.id) || {id: d.id, name: d.name, price: d.price,
-      img: d.img, why: d.why, kind: d.kind, qty: 0};
+      img: d.img, why: d.why, kind: d.kind, side: side(d), qty: 0};
     p.qty++;
     picked.set(d.id, p);
     left -= d.price;
+    if (side(d)) extra++;
+    else fed += d.serves;
   };
+
+  // Lines the customer kept stay, as long as they still fit.
+  const byId = new Map(dishes.map((d) => [d.id, d]));
+  for (const l of kept(b.keep)) {
+    const d = byId.get(l.id);
+    for (let i = 0; d && i < l.qty && d.price <= left; i++) add(d);
+  }
 
   // One main per person, keeping enough back to feed everyone else.
   while (fed < people) {
@@ -91,22 +118,22 @@ const feedMe = async (req, res) => {
       d.price <= left - cheapest * Math.max(0, people - fed - d.serves);
     const qty = (x) => picked.get(x.id)?.qty || 0;
     // A new dish first, then a second of one, then the cheapest that fits.
-    const d = mains.find((x) => fits(x) && !qty(x)) ||
-      mains.find((x) => fits(x) && qty(x) < 2) ||
-      mains.filter((x) => room(x) && x.price <= left)
+    const pick = (list) => list.find((x) => fits(x) && !qty(x)) ||
+      list.find((x) => fits(x) && qty(x) < 2) ||
+      list.filter((x) => room(x) && x.price <= left)
           .sort((x, y) => x.price - y.price)[0];
+    const d = pick(mainsFresh) || pick(mains);
     if (!d) break;
     add(d);
-    fed += d.serves;
   }
-  // Then up to one side for every two people, if money is left.
-  let extra = 0;
+  // Then up to one side for every two people, if money is left. A swap
+  // replaces a side only when the dish swapped out was one.
+  const swapped = typeof b.swap === "string" && menu[b.swap];
+  const most = !swapped ? Math.ceil(people / 2) :
+    extra + (SIDES.includes(swapped.category) ? 1 : 0);
   for (const d of sides) {
-    if (extra >= Math.ceil(people / 2)) break;
-    if (d.price <= left) {
-      add(d);
-      extra++;
-    }
+    if (extra >= most) break;
+    if (d.price <= left && !picked.has(d.id)) add(d);
   }
 
   const lines = [...picked.values()];

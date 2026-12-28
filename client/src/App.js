@@ -57,7 +57,7 @@ function Shop() {
       <Footer />
       {/* Phones: the basket stays one tap away on every page. The menu and
           checkout show their own. */}
-      {!["/menu", "/checkout"].includes(pathname) && <BasketBar className="basket-phone" />}
+      {!["/menu", "/checkout", "/feed-me"].includes(pathname) && <BasketBar className="basket-phone" />}
     </CartProvider>
   );
 }

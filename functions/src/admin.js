@@ -1,6 +1,6 @@
 const {admin, db} = require("./db");
 const {catalog, activeOrders, clearQueue, clearCatalog, CATALOG_CHANGED,
-  payBy} = require("./catalog");
+  payBy, clearBy} = require("./catalog");
 const {parseOrder, nextToken} = require("./orders");
 const {recordSale} = require("./sales");
 
@@ -48,9 +48,12 @@ const requireAdmin = async (req, res, next) => {
 const listOrders = async (req, res) => {
   clearQueue();
   const [orders, {settings}] = await Promise.all([activeOrders(), catalog()]);
-  // When each unpaid order expires, so the board needn't know the rule.
-  res.json({orders: orders.map((o) => o.status === "accepted" ?
-    {...o, payBy: payBy(o)} : o), open: settings.acceptingOrders !== false});
+  // When each unpaid order expires, and when each ready one clears itself,
+  // so the board needn't know the rules.
+  res.json({orders: orders.map((o) =>
+    o.status === "accepted" ? {...o, payBy: payBy(o)} :
+    o.status === "ready" ? {...o, clearBy: clearBy(o)} : o),
+  open: settings.acceptingOrders !== false});
 };
 
 // POST /admin/orders/:id/status {status}

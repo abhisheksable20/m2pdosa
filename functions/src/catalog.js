@@ -70,6 +70,25 @@ const payBy = (o) => (o.acceptedAt || o.createdAt) + PAY_MS;
 const overdue = (o, now) => o.status === "accepted" && !o.paidOnline &&
   now > payBy(o) && !(o.rzpAt && now - o.rzpAt < PAYING_MS);
 
+// A ready order waiting at the counter clears itself this long after it was
+// marked ready: it counts as served, so staff needn't tap Served.
+const COLLECT_MS = 15 * 60 * 1000;
+const clearBy = (o) => (o.readyAt || o.preparingAt || o.createdAt) + COLLECT_MS;
+const uncollected = (o, now) => o.status === "ready" && now > clearBy(o);
+
+// Marks a ready order served once its time at the counter is up.
+const autoServe = async (id) => {
+  await db.ref(`orders/${id}`).transaction((o) => {
+    if (o === null) return null; // Not loaded yet; Firebase retries.
+    const now = Date.now();
+    if (!uncollected(o, now)) return; // Abort: served already, or moved on.
+    const items = o.serve === "each" ?
+      o.items.map((l) => ({...l, served: l.served || now})) : o.items;
+    return {...o, items, status: "served", active: false, servedAt: now,
+      autoServed: true};
+  });
+};
+
 // Razorpay is asked about an overdue order at most once a minute, so the
 // queue doesn't wait on it at every load.
 const askedAt = new Map();
@@ -96,17 +115,24 @@ const expire = async (id, order) => {
 };
 
 // Orders still in the kitchen's hands, in cooking order. Unpaid orders past
-// their time are expired on the way.
+// their time are expired on the way, and ready orders nobody cleared are
+// marked served.
 const loadQueue = async () => {
   const snap = await db.ref("orders").orderByChild("active").equalTo(true)
       .get();
   const now = Date.now();
   const list = [];
   const late = [];
+  const collected = [];
   snap.forEach((s) => {
     const o = {id: s.key, ...s.val()};
-    (overdue(o, now) ? late : list).push(o);
+    (overdue(o, now) ? late : uncollected(o, now) ? collected : list).push(o);
   });
+  // Served now or already: either way it has left the queue. Kept only if
+  // the database couldn't be written, to try again next time.
+  const kept = await Promise.all(collected.map((o) =>
+    autoServe(o.id).then(() => null, () => o)));
+  list.push(...kept.filter(Boolean));
   const outcome = await Promise.all(late.map(async (o) => {
     const done = await expire(o.id, o).catch(() => "kept");
     // Paid after all: it's on the tawa now, so read it as it is.
@@ -206,4 +232,5 @@ const getKitchen = async (req, res) => {
 module.exports = {
   catalog, clearCatalog, CATALOG_CHANGED, activeOrders, clearQueue, finalPrice,
   waitMinutes, ratingOf, getMenu, getKitchen, payBy, paidOnly,
+  clearBy,
 };

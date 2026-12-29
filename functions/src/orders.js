@@ -141,6 +141,8 @@ const get = async (req, res) => {
     order.payOnline = razorpay.enabled;
     order.payBy = payBy(o);
   }
+  // A late payment can still start an expired order, so the page keeps asking.
+  if (o.status === "expired") order.checking = razorpay.mayArrive(o);
   if (o.active) {
     const ahead = paidOnly(i < 0 ? queue : queue.slice(0, i));
     order.ahead = ahead.length;

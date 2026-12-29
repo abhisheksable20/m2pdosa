@@ -152,7 +152,7 @@ export default function Checkout() {
               </p>
             )}
             {lines.length > 1 && (
-              <p className="muted small">Each dish comes to you as soon as it's ready, so every one is hot.</p>
+              <p className="muted small">Collect each dish at the counter as soon as it's ready, while it's hot.</p>
             )}
             <Link to="/menu" className="see-all">Add more dishes <Arrow /></Link>
           </section>

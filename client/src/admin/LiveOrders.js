@@ -1,6 +1,6 @@
 import {useCallback, useEffect, useState} from "react";
 import {money} from "../api";
-import {adminApi} from "./firebase";
+import {adminApi, itemsText} from "./firebase";
 import PageHead from "./ui";
 import {Icon, NAV_ICONS, P} from "../components/icons";
 import {Spinner} from "../components/Skeleton";
@@ -34,7 +34,6 @@ const chime = () => {
 const minutesAgo = (t) => Math.max(0, Math.round((Date.now() - t) / 60000));
 const minutesTo = (t) => Math.max(0, Math.ceil((t - Date.now()) / 60000));
 const jainQty = (o) => o.items.reduce((n, i) => n + (i.jain ? i.qty : 0), 0);
-const dishList = (o) => o.items.map((i) => `${i.qty > 1 ? `${i.qty}× ` : ""}${i.name}`).join(", ");
 // A dish still to cook: every dish of a cooking order, except those of a
 // one-by-one order already marked ready.
 const toCook = (o, l) => !(o.serve === "each" && l.ready);
@@ -97,6 +96,13 @@ export default function LiveOrders() {
     const timer = setInterval(chime, RING_MS);
     return () => clearInterval(timer);
   }, [ringing]);
+  // A phone call or another app can put sound on hold: offer the button again.
+  useEffect(() => {
+    const ctx = sound();
+    const follow = () => setMuted(ctx.state !== "running");
+    ctx.addEventListener("statechange", follow);
+    return () => ctx.removeEventListener("statechange", follow);
+  }, []);
   // The first tap anywhere on the page lets the browser play sound.
   const unlock = useCallback(() => sound().resume().then(() => setMuted(false)), []);
   useEffect(() => {
@@ -216,7 +222,8 @@ export default function LiveOrders() {
                     <b className="tok">#{o.token}</b>
                     <span className="age late">{minutesTo(o.payBy)} min left</span>
                   </div>
-                  <p className="ticket-who">{o.name} · {dishList(o)}</p>
+                  <p className="ticket-who">{o.name} · {itemsText(o.items)}</p>
+                  <div className="ticket-row ticket-total"><span>To collect</span><b>{money(o.total)}</b></div>
                   <div className="ticket-actions">
                     <button className="btn btn-ghost" disabled={busy === o.id}
                       onClick={() => move(o.id, "rejected")}>Reject</button>
@@ -290,7 +297,8 @@ export default function LiveOrders() {
                   <div key={o.id} className="counter-row">
                     <b className="tok">#{o.token}</b>
                     <span className="grow">
-                      {o.name} · {dishList(o)}
+                      {o.name} · {itemsText(o.items)}
+                      {o.refundDue && <> <span className="tag tag-red">Refund {money(o.total)}</span></>}
                       <small>Ready {minutesAgo(o.readyAt || o.createdAt)} min ago
                         {o.clearBy && ` · clears in ${minutesTo(o.clearBy)} min`}</small>
                     </span>

@@ -163,11 +163,16 @@ const clearQueue = () => {
 const cookMinutes = (orders) => orders.reduce((sum, o) =>
   sum + o.items.reduce((n, i) => n + (i.ready ? 0 : i.qty * i.prepMin), 0), 0);
 
+// When the dishes still cooking were begun: when the order went on the tawa,
+// or when its last finished dish came off.
+const cookingSince = (o) =>
+  Math.max(o.preparingAt, ...o.items.map((i) => i.ready || 0));
+
 // Cooking still to do for one order: none once it's ready, and less as time
 // passes on the tawa.
 const minutesLeft = (o, now) => o.status === "ready" ? 0 :
   o.status === "preparing" && o.preparingAt ?
-    Math.max(0, cookMinutes([o]) - (now - o.preparingAt) / 60000) :
+    Math.max(0, cookMinutes([o]) - (now - cookingSince(o)) / 60000) :
     cookMinutes([o]);
 
 // Minutes to cook these orders, with the kitchen's tawas working in parallel.
@@ -217,8 +222,9 @@ const getMenu = async (req, res) => {
 const getKitchen = async (req, res) => {
   const [{settings}, queue] = await Promise.all([catalog(), activeOrders()]);
   const orders = paidOnly(queue);
+  // Dishes in cookMinutes, so finished ones don't lower the average.
   const dishes = orders.reduce((n, o) =>
-    n + o.items.reduce((m, i) => m + i.qty, 0), 0);
+    n + o.items.reduce((m, i) => m + (i.ready ? 0 : i.qty), 0), 0);
   const waitMin = waitMinutes(orders, settings);
   res.json({
     open: settings.acceptingOrders !== false,

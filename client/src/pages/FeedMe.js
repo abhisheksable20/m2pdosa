@@ -1,4 +1,4 @@
-import {useEffect, useState} from "react";
+import {useEffect, useRef, useState} from "react";
 import {Link, useNavigate} from "react-router-dom";
 import {api, money} from "../api";
 import {cartKey, useCart} from "../cart";
@@ -27,11 +27,13 @@ export default function FeedMe() {
   const [swapping, setSwapping] = useState(null);
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
+  const round = useRef(0); // goes up with every fresh basket
   const choice = {budget, people, noCheese, jain: jainMode};
 
   // Build a fresh basket whenever a choice changes.
   useEffect(() => {
     let live = true;
+    round.current += 1;
     setError("");
     setNotice("");
     setAvoid([]);
@@ -46,19 +48,21 @@ export default function FeedMe() {
   const swap = async (at) => {
     const out = plan.lines[at];
     const skip = [...avoid, out.id];
+    const mine = round.current;
     setSwapping(out.id);
     setError("");
     setNotice("");
     try {
       const next = await api("/feedme", {...choice, seed: seed + skip.length, swap: out.id,
         avoid: skip, keep: plan.lines.filter((_, i) => i !== at).map(({id, qty}) => ({id, qty}))});
+      if (mine !== round.current) return; // A choice changed meanwhile.
       setAvoid(skip);
       setPlan({...next, lines: inPlace(plan.lines, next.lines, at)});
       if (next.lines.some((l) => l.id === out.id)) {
         setNotice(`Nothing else fits your budget, so ${out.name} stays.`);
       }
     } catch (e) {
-      setError(e.message);
+      if (mine === round.current) setError(e.message);
     } finally {
       setSwapping(null);
     }

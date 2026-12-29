@@ -41,7 +41,8 @@ const headline = (o, part) => part ? partialHeadline(o, part) : ({
   ready: ["Ready!", collect(o)],
   served: ["Served. Enjoy!", `Thanks for eating with us, ${o.name}.`],
   rejected: ["Sorry, we couldn't take this order", "You haven't been charged. Please ask at the counter."],
-  expired: ["This order has expired", "It wasn't paid within 15 minutes, so we cancelled it. You haven't been charged."],
+  expired: ["This order has expired", `It wasn't paid within 15 minutes, so we cancelled it. ${o.checking
+    ? "If you've just paid, keep this page open: it updates on its own." : "You haven't been charged."}`],
 })[o.status];
 
 const when = (t) => new Date(t).toLocaleString("en-IN",
@@ -127,7 +128,8 @@ export default function Order() {
         setEta((e) => o.status !== "preparing" ? null :
           !e ? {start: Math.min(o.preparingAt || Date.now(), Date.now()), end} :
           end < e.end || end > e.end + 60000 ? {...e, end} : e);
-        active = o.active;
+        // An expired order may still get a late payment.
+        active = o.active || o.checking;
         if (active) timer = setTimeout(load, POLL_MS);
       }, (err) => setError(err.message));
     };

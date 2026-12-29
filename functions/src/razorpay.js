@@ -100,19 +100,21 @@ const start = async (req, res) => {
   }
   const id = req.params.id;
   let rzp = o.rzp;
-  if (!rzp) {
-    try {
+  try {
+    if (!rzp) {
       const r = await call("/orders", {amount, currency: "INR", receipt: id,
         notes: {order: id, token: String(o.token)}});
       // Two taps at once: keep whichever was saved first.
       rzp = (await db.ref(`orders/${id}/rzp`).transaction((cur) =>
         cur || r.id)).snapshot.val();
-      await db.ref(`orders/${id}/rzpAt`).set(Date.now());
-    } catch (err) {
-      logger.error("Razorpay order couldn't be created", err);
-      return res.status(500).json({error: "Online payment isn't " +
-        "working right now. Please pay at the counter."});
     }
+    // Every try renews the time: the order isn't expired while its customer
+    // is paying, and the payment is looked for long enough.
+    await db.ref(`orders/${id}/rzpAt`).set(Date.now());
+  } catch (err) {
+    logger.error("Razorpay payment couldn't be started", err);
+    return res.status(500).json({error: "Online payment isn't " +
+      "working right now. Please pay at the counter."});
   }
   res.json({key: KEY_ID, orderId: rzp, amount, currency: "INR"});
 };
@@ -148,12 +150,15 @@ const check = async (req, res) => {
   res.json({paid: await safeConfirm(req.params.id, o)});
 };
 
+// Whether an online payment may still arrive for this order.
+const mayArrive = (o) => PAYABLE.includes(o.status) && !o.paidOnline &&
+  !!o.rzp && Date.now() - (o.rzpAt || 0) <= OPEN_MS;
+
 // Called by GET /orders/:id while a customer waits, so a payment is noticed
 // even if the window was closed early. At most every 15 s per order.
 const lastCheck = new Map();
 const recheck = async (id, o) => {
-  if (!PAYABLE.includes(o.status) || o.paidOnline || !o.rzp ||
-      Date.now() - (o.rzpAt || 0) > OPEN_MS ||
+  if (!mayArrive(o) ||
       Date.now() - (lastCheck.get(id) || 0) < 15000) return false;
   lastCheck.set(id, Date.now());
   if (lastCheck.size > 500) lastCheck.delete(lastCheck.keys().next().value);
@@ -161,4 +166,4 @@ const recheck = async (id, o) => {
 };
 
 module.exports = {keySecret, enabled: !!KEY_ID, start, verify, check,
-  recheck, confirm};
+  recheck, mayArrive, confirm};

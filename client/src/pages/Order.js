@@ -14,13 +14,14 @@ const STATIONS = [
   ["ready", "Ready"], ["served", "Served"],
 ];
 const POLL_MS = 10000;
+const LATE_POLL_MS = 30000; // expired, but a payment may still arrive
 const PAY = {upi: "UPI", cash: "Cash"};
 
 // Served one by one, part way through: dishes cooked and waiting at the
 // counter, and dishes still on the tawa. Null for any other order.
 const progress = (o) => o.serve === "each" && o.status === "preparing" &&
   o.items.some((l) => l.ready) ? {
-    waiting: o.items.filter((l) => l.ready && !l.served),
+    waiting: o.items.filter((l) => l.ready),
     onTawa: o.items.filter((l) => !l.ready),
   } : null;
 // Self-service: everyone collects at the counter.
@@ -28,10 +29,9 @@ const collect = (o) => `Collect your food at the counter. Show token ${o.token}.
 
 const partialHeadline = (o, {waiting, onTawa}) => {
   const many = waiting.length > 1;
-  const pickUp = waiting.length ?
-    `Collect ${many ? "them" : "it"} at the counter while ${many ? "they're" : "it's"} hot. ` : "";
+  const pickUp = `Collect ${many ? "them" : "it"} at the counter while ${many ? "they're" : "it's"} hot.`;
   const rest = onTawa.length === 1 ? "The last one is" : `The other ${onTawa.length} are`;
-  return [`${o.items.length - onTawa.length} of ${o.items.length} dishes ready`, `${pickUp}${rest} on the tawa.`];
+  return [`${waiting.length} of ${o.items.length} dishes ready`, `${pickUp} ${rest} on the tawa.`];
 };
 
 const headline = (o, part) => part ? partialHeadline(o, part) : ({
@@ -128,9 +128,8 @@ export default function Order() {
         setEta((e) => o.status !== "preparing" ? null :
           !e ? {start: Math.min(o.preparingAt || Date.now(), Date.now()), end} :
           end < e.end || end > e.end + 60000 ? {...e, end} : e);
-        // An expired order may still get a late payment.
         active = o.active || o.checking;
-        if (active) timer = setTimeout(load, POLL_MS);
+        if (active) timer = setTimeout(load, o.active ? POLL_MS : LATE_POLL_MS);
       }, (err) => setError(err.message));
     };
     const onShow = () => active && !document.hidden && load();
@@ -313,7 +312,7 @@ export default function Order() {
         </section>
       )}
 
-      {part?.waiting.length > 0 && (
+      {part && (
         <section className="ready-now" aria-labelledby="ready-h">
           <h2 id="ready-h"><span className="live-dot" />Ready now</h2>
           <ul>
@@ -372,7 +371,7 @@ export default function Order() {
               <b>{l.qty > 1 && `${l.qty} × `}{l.name}{l.jain && <JainTag text="Jain" />}</b>
               {order.serve === "each" && cooking && (
                 <small className={`line-state ${l.ready ? "is-ready" : ""}`}>
-                  {l.served ? "Collected" : l.ready ? "Ready" : "On the tawa"}</small>
+                  {l.ready ? "Ready" : "On the tawa"}</small>
               )}
             </span>
             <span>{money(l.qty * l.price)}</span>

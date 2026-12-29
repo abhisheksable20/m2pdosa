@@ -19,13 +19,9 @@ const reason = (d, times, best) =>
   best ? ["best", "Best seller"] :
   d.serves > 1 ? ["share", `Serves ${d.serves}`] : ["pick", "Chef's pick"];
 
-// Dish ids the client sends back: kept lines (with their qty) and dishes to
-// leave out. Anything malformed is ignored rather than refused.
-const ids = (a, n) => Array.isArray(a) ?
-  a.slice(0, n).filter((x) => typeof x === "string" && x.length <= 40) : [];
-const kept = (a) => Array.isArray(a) ? a.slice(0, 20).filter((l) =>
-  l && typeof l.id === "string" && l.id.length <= 40 &&
-  Number.isInteger(l.qty) && l.qty >= 1 && l.qty <= 20) : [];
+// A list the client sends back, cut to n entries. Malformed or unknown ones
+// are ignored rather than refused.
+const some = (a, n) => Array.isArray(a) ? a.slice(0, n) : [];
 
 // POST /feedme {budget, people, noCheese, jain, seed, swap, keep, avoid}: a
 // basket that fits the budget, one main per person plus sides, built from the
@@ -82,13 +78,12 @@ const feedMe = async (req, res) => {
       .sort((x, y) => y.score - x.score);
 
   const side = (d) => SIDES.includes(d.category);
-  const avoid = new Set(ids(b.avoid, 50));
-  const fresh = (d) => !avoid.has(d.id);
+  const avoid = new Set(some(b.avoid, 50));
   // Without a fresh dish that fits, a swap may bring an avoided one back.
   const mains = dishes.filter((d) => !side(d));
-  const mainsFresh = mains.filter(fresh);
-  const sides = [...dishes.filter((d) => side(d) && fresh(d)),
-    ...dishes.filter((d) => side(d) && !fresh(d))];
+  const mainsFresh = mains.filter((d) => !avoid.has(d.id));
+  const sides = dishes.filter(side)
+      .sort((x, y) => avoid.has(x.id) - avoid.has(y.id));
   const cheapest = Math.min(...mains.map((d) => d.price));
   const picked = new Map();
   let left = budget;
@@ -106,9 +101,10 @@ const feedMe = async (req, res) => {
 
   // Lines the customer kept stay, as long as they still fit.
   const byId = new Map(dishes.map((d) => [d.id, d]));
-  for (const l of kept(b.keep)) {
-    const d = byId.get(l.id);
-    for (let i = 0; d && i < l.qty && d.price <= left; i++) add(d);
+  for (const l of some(b.keep, 20)) {
+    const d = byId.get(l?.id);
+    const qty = Number.isInteger(l?.qty) ? Math.min(l.qty, 20) : 0;
+    for (let i = 0; d && i < qty && d.price <= left; i++) add(d);
   }
 
   // One main per person, keeping enough back to feed everyone else.
@@ -130,7 +126,7 @@ const feedMe = async (req, res) => {
   // replaces a side only when the dish swapped out was one.
   const swapped = typeof b.swap === "string" && menu[b.swap];
   const most = !swapped ? Math.ceil(people / 2) :
-    extra + (SIDES.includes(swapped.category) ? 1 : 0);
+    extra + (side(swapped) ? 1 : 0);
   for (const d of sides) {
     if (extra >= most) break;
     if (d.price <= left && !picked.has(d.id)) add(d);

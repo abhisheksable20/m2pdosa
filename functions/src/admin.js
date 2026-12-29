@@ -65,11 +65,9 @@ const setStatus = async (req, res) => {
         if (o === null) return null; // Not loaded yet; Firebase retries.
         if (!(NEXT[o.status] || []).includes(status)) return; // Abort.
         const now = Date.now();
-        // Dishes served one by one follow the whole order, so none is left
-        // with a Ready or Served button that can no longer work.
-        const each = o.serve === "each" && ["ready", "served"].includes(status);
-        const items = each ? o.items.map((l) => ({...l, ready: l.ready || now,
-          ...(status === "served" && {served: l.served || now})})) : o.items;
+        // Dishes made ready one by one follow the whole order.
+        const items = o.serve === "each" && status === "ready" ?
+          o.items.map((l) => ({...l, ready: l.ready || now})) : o.items;
         return {...o, items, status, active: !DONE.includes(status),
           [`${status}At`]: now};
       });
@@ -81,9 +79,8 @@ const setStatus = async (req, res) => {
   res.json({status});
 };
 
-// POST /admin/orders/:id/items/:n {status}: for orders served one by one,
-// marks one dish "ready" (cooked) or "served" (handed over). The order is
-// ready once every dish is cooked, and served once every dish is handed over.
+// POST /admin/orders/:id/items/:n {status: "ready"}: for orders served one by
+// one, marks one dish cooked. The order is ready once every dish is.
 const setItemStatus = async (req, res) => {
   const {status} = req.body || {};
   const n = Number(req.params.n);
@@ -92,18 +89,12 @@ const setItemStatus = async (req, res) => {
       .transaction((o) => {
         if (o === null) return null; // Not loaded yet; Firebase retries.
         const line = o.serve === "each" && o.items[n];
-        const ok = line && (status === "ready" ?
-          o.status === "preparing" && !line.ready :
-          status === "served" && ["preparing", "ready"].includes(o.status) &&
-            line.ready && !line.served);
-        if (!ok) return; // Abort.
+        if (status !== "ready" || o.status !== "preparing" || !line ||
+            line.ready) return; // Abort.
         const now = Date.now();
-        const items = o.items.map((l, i) =>
-          i === n ? {...l, [status]: now} : l);
-        const next = items.every((l) => l.served) ? "served" :
-          items.every((l) => l.ready) ? "ready" : o.status;
-        return {...o, items, ...(next !== o.status && {status: next,
-          active: !DONE.includes(next), [`${next}At`]: now})};
+        const items = o.items.map((l, i) => i === n ? {...l, ready: now} : l);
+        return {...o, items,
+          ...(items.every((l) => l.ready) && {status: "ready", readyAt: now})};
       });
   if (!committed || !snapshot.exists()) {
     return res.status(409).json({error: "Order changed. Refresh and retry."});

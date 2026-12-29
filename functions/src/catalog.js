@@ -82,9 +82,7 @@ const autoServe = async (id) => {
     if (o === null) return null; // Not loaded yet; Firebase retries.
     const now = Date.now();
     if (!uncollected(o, now)) return; // Abort: served already, or moved on.
-    const items = o.serve === "each" ?
-      o.items.map((l) => ({...l, served: l.served || now})) : o.items;
-    return {...o, items, status: "served", active: false, servedAt: now,
+    return {...o, status: "served", active: false, servedAt: now,
       autoServed: true};
   });
 };
@@ -122,18 +120,15 @@ const loadQueue = async () => {
       .get();
   const now = Date.now();
   const list = [];
-  const late = [];
-  const collected = [];
+  const due = [];
   snap.forEach((s) => {
     const o = {id: s.key, ...s.val()};
-    (overdue(o, now) ? late : uncollected(o, now) ? collected : list).push(o);
+    (overdue(o, now) || uncollected(o, now) ? due : list).push(o);
   });
-  // Served now or already: either way it has left the queue. Kept only if
-  // the database couldn't be written, to try again next time.
-  const kept = await Promise.all(collected.map((o) =>
-    autoServe(o.id).then(() => null, () => o)));
-  list.push(...kept.filter(Boolean));
-  const outcome = await Promise.all(late.map(async (o) => {
+  const outcome = await Promise.all(due.map(async (o) => {
+    // Served now or already: either way it has left the queue. Kept only if
+    // the database couldn't be written, to try again next time.
+    if (o.status === "ready") return autoServe(o.id).then(() => null, () => o);
     const done = await expire(o.id, o).catch(() => "kept");
     // Paid after all: it's on the tawa now, so read it as it is.
     if (done === "paid") {
@@ -159,9 +154,10 @@ const clearQueue = () => {
   queueCache = null;
 };
 
-// Dishes already handed out one by one need no more cooking.
-const cookMinutes = (orders) => orders.reduce((sum, o) =>
-  sum + o.items.reduce((n, i) => n + (i.ready ? 0 : i.qty * i.prepMin), 0), 0);
+// An order's lines still to cook: not those made ready one by one.
+const uncooked = (o) => o.items.filter((i) => !i.ready);
+const cookMinutes = (orders) => orders.flatMap(uncooked)
+    .reduce((n, i) => n + i.qty * i.prepMin, 0);
 
 // When the dishes still cooking were begun: when the order went on the tawa,
 // or when its last finished dish came off.
@@ -222,9 +218,7 @@ const getMenu = async (req, res) => {
 const getKitchen = async (req, res) => {
   const [{settings}, queue] = await Promise.all([catalog(), activeOrders()]);
   const orders = paidOnly(queue);
-  // Dishes in cookMinutes, so finished ones don't lower the average.
-  const dishes = orders.reduce((n, o) =>
-    n + o.items.reduce((m, i) => m + (i.ready ? 0 : i.qty), 0), 0);
+  const dishes = orders.flatMap(uncooked).reduce((n, i) => n + i.qty, 0);
   const waitMin = waitMinutes(orders, settings);
   res.json({
     open: settings.acceptingOrders !== false,

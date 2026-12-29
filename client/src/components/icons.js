@@ -25,7 +25,6 @@ export const P = {
   trash: "M10 11v6M14 11v6M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6M3 6h18M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2",
   repeat: "m17 2 4 4-4 4M3 11v-1a4 4 0 0 1 4-4h14m-14 16-4-4 4-4m14-1v1a4 4 0 0 1-4 4H3",
   sparkle: `M11.017 2.814a1 1 0 0 1 1.966 0l1.051 5.558a2 2 0 0 0 1.594 1.594l5.558 1.051a1 1 0 0 1 0 1.966l-5.558 1.051a2 2 0 0 0-1.594 1.594l-1.051 5.558a1 1 0 0 1-1.966 0l-1.051-5.558a2 2 0 0 0-1.594-1.594l-5.558-1.051a1 1 0 0 1 0-1.966l5.558-1.051a2 2 0 0 0 1.594-1.594zM20 2v4M22 4h-4${ring(2, 20, 2)}`,
-  users: USERS,
   basket: "m15 11-1 9M19 11l-4-7M2 11h20M3.5 11l1.6 7.4a2 2 0 0 0 2 1.6h9.8a2 2 0 0 0 2-1.6l1.7-7.4M4.5 15.5h15M5 11l4-7M9 11l1 9",
   box: "M11 21.73a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73zM12 22V12M3.29 7 12 12l8.71-5M7.5 4.27l9 5.15",
   shieldAlert: `${SHIELD}M12 8v4M12 16h.01`,
@@ -51,7 +50,6 @@ export const Leaf = make(P.leaf, {size: 16});
 export const Trash = make(P.trash, {size: 18});
 export const Repeat = make(P.repeat, {size: 16});
 export const Sparkle = make(P.sparkle, {size: 22});
-export const People = make(P.users, {size: 20});
 export const Star = make(P.star, {size: 12, fill: "currentColor", width: 1.5});
 
 // Drawn plate with a dosa: stands in until a dish has a photo.

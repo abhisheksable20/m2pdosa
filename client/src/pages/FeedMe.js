@@ -27,21 +27,21 @@ export default function FeedMe() {
   const [swapping, setSwapping] = useState(null);
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
-  const round = useRef(0); // goes up with every fresh basket
+  // Goes up with every new choice; an answer from an older round is ignored.
+  const round = useRef(0);
   const choice = {budget, people, noCheese, jain: jainMode};
 
   // Build a fresh basket whenever a choice changes.
   useEffect(() => {
-    let live = true;
-    round.current += 1;
+    const mine = ++round.current;
     setError("");
     setNotice("");
     setAvoid([]);
-    api("/feedme", {budget, people, noCheese, jain: jainMode, seed}).then(
-      (p) => live && setPlan(p), (e) => live && setError(e.message));
-    return () => {
-      live = false;
-    };
+    // Several quick taps, such as on "+", ask once.
+    const timer = setTimeout(() => api("/feedme", {budget, people, noCheese, jain: jainMode, seed}).then(
+      (p) => mine === round.current && setPlan(p),
+      (e) => mine === round.current && setError(e.message)), mine > 1 ? 300 : 0);
+    return () => clearTimeout(timer);
   }, [budget, people, noCheese, jainMode, seed]);
 
   // Swap one dish: keep every other line and ask for something else.
@@ -55,7 +55,7 @@ export default function FeedMe() {
     try {
       const next = await api("/feedme", {...choice, seed: seed + skip.length, swap: out.id,
         avoid: skip, keep: plan.lines.filter((_, i) => i !== at).map(({id, qty}) => ({id, qty}))});
-      if (mine !== round.current) return; // A choice changed meanwhile.
+      if (mine !== round.current) return;
       setAvoid(skip);
       setPlan({...next, lines: inPlace(plan.lines, next.lines, at)});
       if (next.lines.some((l) => l.id === out.id)) {
@@ -75,7 +75,7 @@ export default function FeedMe() {
   const dishes = plan?.lines.reduce((n, l) => n + l.qty, 0) || 0;
   const short = dishes > 0 && plan.fed < people;
   const spent = plan ? Math.min(100, Math.round(plan.total / budget * 100)) : 0;
-  const cta = `Add ${dishes} dish${dishes === 1 ? "" : "es"} & checkout`;
+  const count = `${dishes} dish${dishes === 1 ? "" : "es"}`;
 
   return (
     <main className="wrap feed">
@@ -89,7 +89,7 @@ export default function FeedMe() {
       <div className="feed-grid">
         <section className="co-card feed-controls" aria-label="Your choices">
           <div className="feed-step">
-            <span className="feed-label" id="feed-people">Who's eating</span>
+            <span className="feed-label">Who's eating</span>
             <div className="feed-people">
               <span className="faces" aria-hidden="true">
                 {Array.from({length: Math.min(people, FACES)}, (_, i) => (
@@ -136,7 +136,7 @@ export default function FeedMe() {
               : "Our crowd favourites"}</span>}
           </div>
 
-          {plan && dishes > 0 && (
+          {dishes > 0 && (
             <div className="feed-meter">
               <span className="meter" role="img" aria-label={`${money(plan.total)} of ${money(budget)} used`}>
                 <i style={{width: `${spent}%`}} />
@@ -178,7 +178,7 @@ export default function FeedMe() {
             <>
               <p className="row between feed-total"><span>Total</span><span>{money(plan.total)}</span></p>
               <button className="btn btn-primary block feed-cta" onClick={addAll} disabled={!dishes}>
-                {cta} <Arrow />
+                Add {count} &amp; checkout <Arrow />
               </button>
               <div className="feed-links">
                 <button type="button" onClick={() => setSeed((s) => s + 1)}>
@@ -194,7 +194,7 @@ export default function FeedMe() {
       {dishes > 0 && (
         <div className="co-sticky">
           <span>
-            <small>{dishes} dish{dishes === 1 ? "" : "es"}</small>
+            <small>{count}</small>
             <b>{money(plan.total)}</b>
           </span>
           <button className="btn btn-primary" onClick={addAll}>Add all &amp; checkout <Arrow /></button>

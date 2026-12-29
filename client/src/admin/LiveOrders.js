@@ -1,5 +1,7 @@
 import {useCallback, useEffect, useState} from "react";
 import {money} from "../api";
+import {cartKey} from "../cart";
+import {tel} from "../site";
 import {adminApi, itemsText} from "./firebase";
 import PageHead from "./ui";
 import {Icon, NAV_ICONS, P} from "../components/icons";
@@ -34,17 +36,16 @@ const chime = () => {
 const minutesAgo = (t) => Math.max(0, Math.round((Date.now() - t) / 60000));
 const minutesTo = (t) => Math.max(0, Math.ceil((t - Date.now()) / 60000));
 const jainQty = (o) => o.items.reduce((n, i) => n + (i.jain ? i.qty : 0), 0);
-// A dish still to cook: every dish of a cooking order, except those of a
-// one-by-one order already marked ready.
-const toCook = (o, l) => !(o.serve === "each" && l.ready);
+// The first tap anywhere on the page lets the browser play sound.
+const unlock = () => sound().resume();
 
 // Every dish still to cook across the tawa, most first, so the cook can
 // make the same dosas together.
 const cookNow = (orders) => {
   const all = new Map();
   for (const o of orders) {
-    for (const l of o.items.filter((x) => toCook(o, x))) {
-      const key = `${l.id}${l.jain ? ":jain" : ""}`;
+    for (const l of o.items.filter((x) => !x.ready)) {
+      const key = cartKey(l.id, l.jain);
       const c = all.get(key) || {key, name: l.name, jain: !!l.jain, qty: 0};
       c.qty += l.qty;
       all.set(key, c);
@@ -53,21 +54,45 @@ const cookNow = (orders) => {
   return [...all.values()].sort((a, b) => b.qty - a.qty || a.name.localeCompare(b.name));
 };
 
-const CallLink = ({o, className = "btn btn-call-icon"}) => o.phone ? (
-  <a className={className} href={`tel:+91${o.phone}`} aria-label={`Call ${o.name}`} title={`Call ${o.name}`}>
+const CallLink = ({o}) => o.phone ? (
+  <a className="icon-btn" href={tel(o.phone)} aria-label={`Call ${o.name}`} title={`Call ${o.name}`}>
     <Icon d={NAV_ICONS.phone} size={20} />
   </a>
 ) : null;
 
-const Tags = ({o, payTag = true}) => (
+const Tags = ({o}) => (
   <div className="ticket-tags">
     {jainQty(o) > 0 && <span className="tag tag-jain">JAIN ×{jainQty(o)}</span>}
     {o.counter && <span className="tag tag-soft">Counter</span>}
     <span className="tag">{o.mode === "take" ? "Takeaway" : o.table ? `Table ${o.table}` : "Dine-in"}</span>
-    {payTag && (o.refundDue ? <span className="tag tag-red">Refund ₹{o.total}</span>
+    {o.refundDue ? <span className="tag tag-red">Refund {money(o.total)}</span>
       : o.paidOnline ? <span className="tag tag-green">✓ Paid</span>
-      : <span className="tag tag-soft">{o.pay === "upi" ? "UPI" : "Cash"}</span>)}
+      : <span className="tag tag-soft">{o.pay === "upi" ? "UPI" : "Cash"}</span>}
   </div>
+);
+
+// A full ticket: who, what and notes, then its buttons as children. dishEnd
+// draws what follows a dish, such as its Ready button.
+const Ticket = ({o, age, tone, dishEnd, children}) => (
+  <article className="ticket">
+    <div className="ticket-row">
+      <b className="tok">#{o.token}</b>
+      <span className={`age ${tone}`}>{age} min</span>
+    </div>
+    <Tags o={o} />
+    <p className="ticket-who">{o.name}{o.phone && ` · ${o.phone}`}</p>
+    <ul className={`ticket-items ${dishEnd ? "lo-items" : ""}`}>
+      {o.items.map((i, n) => (
+        <li key={cartKey(i.id, i.jain)} className={i.jain ? "jain-line" : undefined}>
+          <span className="grow"><b>{i.qty}×</b> {i.name}</span>
+          {i.jain && <span className="jain-mark">JAIN</span>}
+          {dishEnd?.(i, n)}
+        </li>
+      ))}
+    </ul>
+    {o.notes && <p className="note small">{o.notes}</p>}
+    {children}
+  </article>
 );
 
 export default function LiveOrders() {
@@ -75,7 +100,6 @@ export default function LiveOrders() {
   const [error, setError] = useState("");
   const [busy, setBusy] = useState("");
   const [muted, setMuted] = useState(() => sound().state !== "running");
-  const [stick, setStick] = useState(0);
 
   const load = useCallback(() => adminApi("/orders").then((d) => {
     setData(d);
@@ -103,24 +127,11 @@ export default function LiveOrders() {
     ctx.addEventListener("statechange", follow);
     return () => ctx.removeEventListener("statechange", follow);
   }, []);
-  // The first tap anywhere on the page lets the browser play sound.
-  const unlock = useCallback(() => sound().resume().then(() => setMuted(false)), []);
   useEffect(() => {
     if (!muted) return undefined;
     window.addEventListener("pointerdown", unlock);
     return () => window.removeEventListener("pointerdown", unlock);
-  }, [muted, unlock]);
-
-  // On phones the admin bar stays at the top, so the jump bar sits under it.
-  useEffect(() => {
-    const fit = () => {
-      const bar = document.querySelector(".a-side");
-      setStick(bar && window.innerWidth < 960 ? bar.offsetHeight : 0);
-    };
-    fit();
-    window.addEventListener("resize", fit);
-    return () => window.removeEventListener("resize", fit);
-  }, []);
+  }, [muted]);
 
   const run = async (key, call) => {
     setBusy(key);
@@ -141,15 +152,15 @@ export default function LiveOrders() {
   const toggleOpen = () => run("open",
     () => adminApi("/settings", "POST", {acceptingOrders: !data.open}));
 
-  const of = (status) => data.orders.filter((o) => o.status === status);
-  const fresh = data ? of("pending") : [];
-  const paying = data ? of("accepted") : [];
-  const cooking = data ? of("preparing") : [];
-  const counter = data ? of("ready").sort((a, b) => (a.readyAt || 0) - (b.readyAt || 0)) : [];
+  const of = (status) => data?.orders.filter((o) => o.status === status) || [];
+  const fresh = of("pending");
+  const paying = of("accepted");
+  const cooking = of("preparing");
+  const counter = of("ready").sort((a, b) => (a.readyAt || 0) - (b.readyAt || 0));
   const dishes = cookNow(cooking);
   const jump = (id) => document.getElementById(id)?.scrollIntoView({behavior: "smooth"});
-  const JUMPS = [["lo-new", "New", fresh, "red"], ["lo-pay", "Payment", paying, "amber"],
-    ["lo-tawa", "Tawa", cooking, "plum"], ["lo-counter", "Counter", counter, "green"]];
+  const JUMPS = [["lo-new", "New", fresh, "pending"], ["lo-pay", "Payment", paying, "accepted"],
+    ["lo-tawa", "Tawa", cooking, "preparing"], ["lo-counter", "Counter", counter, "ready"]];
 
   return (
     <>
@@ -168,10 +179,10 @@ export default function LiveOrders() {
       )}
       {error && <p className="error">{error}</p>}
       {!data ? <Spinner /> : (
-        <div className="lo" style={{"--stick": `${stick}px`}}>
+        <div className="lo">
           <nav className="lo-jump" aria-label="Jump to">
-            {JUMPS.map(([id, label, list, tone]) => (
-              <button key={id} type="button" className={`lo-${tone} ${id === "lo-new" && list.length ? "hot" : ""}`}
+            {JUMPS.map(([id, label, list, status]) => (
+              <button key={id} type="button" className={`col-${status} ${id === "lo-new" && list.length ? "hot" : ""}`}
                 onClick={() => jump(id)}>
                 <b>{list.length}</b>{label}
               </button>
@@ -181,36 +192,23 @@ export default function LiveOrders() {
           <div className="lo-board">
             <section id="lo-new" className="col col-pending lo-sec" aria-label="Needs approval">
               <h2>Needs approval <span className="count">{fresh.length}</span></h2>
-              {fresh.map((o) => (
-                <article key={o.id} className="ticket">
-                  <div className="ticket-row">
-                    <b className="tok">#{o.token}</b>
-                    <span className={`age ${minutesAgo(o.createdAt) >= 5 ? "late" : "slow"}`}>
-                      {minutesAgo(o.createdAt)} min</span>
-                  </div>
-                  <Tags o={o} />
-                  <p className="ticket-who">{o.name}{o.phone && ` · ${o.phone}`}</p>
-                  <ul className="ticket-items">
-                    {o.items.map((i) => (
-                      <li key={`${i.id}${i.jain ? ":jain" : ""}`} className={i.jain ? "jain-line" : undefined}>
-                        <span className="grow"><b>{i.qty}×</b> {i.name}</span>
-                        {i.jain && <span className="jain-mark">JAIN</span>}
-                      </li>
-                    ))}
-                  </ul>
-                  {o.notes && <p className="note small">{o.notes}</p>}
-                  {o.packing > 0 && (
-                    <div className="ticket-row"><span>Packaging</span><b>{money(o.packing)}</b></div>
-                  )}
-                  <div className="ticket-row ticket-total"><span>Total</span><b>{money(o.total)}</b></div>
-                  <div className="ticket-actions">
-                    <button className="btn btn-ghost" disabled={busy === o.id}
-                      onClick={() => move(o.id, "rejected")}>Reject</button>
-                    <button className="btn btn-primary" disabled={busy === o.id}
-                      onClick={() => move(o.id, "accepted")}>Accept</button>
-                  </div>
-                </article>
-              ))}
+              {fresh.map((o) => {
+                const age = minutesAgo(o.createdAt);
+                return (
+                  <Ticket key={o.id} o={o} age={age} tone={age >= 5 ? "late" : "slow"}>
+                    {o.packing > 0 && (
+                      <div className="ticket-row"><span>Packaging</span><b>{money(o.packing)}</b></div>
+                    )}
+                    <div className="ticket-row ticket-total"><span>Total</span><b>{money(o.total)}</b></div>
+                    <div className="ticket-actions">
+                      <button className="btn btn-ghost" disabled={busy === o.id}
+                        onClick={() => move(o.id, "rejected")}>Reject</button>
+                      <button className="btn btn-primary" disabled={busy === o.id}
+                        onClick={() => move(o.id, "accepted")}>Accept</button>
+                    </div>
+                  </Ticket>
+                );
+              })}
               {!fresh.length && <p className="col-empty">No new orders</p>}
             </section>
 
@@ -256,41 +254,26 @@ export default function LiveOrders() {
                   const each = o.serve === "each";
                   const age = minutesAgo(o.preparingAt || o.createdAt);
                   return (
-                    <article key={o.id} className="ticket">
-                      <div className="ticket-row">
-                        <b className="tok">#{o.token}</b>
-                        <span className={`age ${age >= LATE_MIN ? "late" : age >= SLOW_MIN ? "slow" : ""}`}>
-                          {age} min</span>
-                      </div>
-                      <Tags o={o} />
-                      <p className="ticket-who">{o.name}{o.phone && ` · ${o.phone}`}</p>
-                      <ul className="ticket-items lo-items">
-                        {o.items.map((i, n) => (
-                          <li key={`${i.id}${i.jain ? ":jain" : ""}`} className={i.jain ? "jain-line" : undefined}>
-                            <span className="grow"><b>{i.qty}×</b> {i.name}</span>
-                            {i.jain && <span className="jain-mark">JAIN</span>}
-                            {each && (i.ready ? (
-                              <span className="at-counter"><Icon d={P.check} size={14} /> At counter</span>
-                            ) : (
-                              <button className="btn btn-dish" disabled={busy === o.id}
-                                onClick={() => dishReady(o.id, n)}>Ready</button>
-                            ))}
-                          </li>
-                        ))}
-                      </ul>
-                      {o.notes && <p className="note small">{o.notes}</p>}
+                    <Ticket key={o.id} o={o} age={age}
+                      tone={age >= LATE_MIN ? "late" : age >= SLOW_MIN ? "slow" : ""}
+                      dishEnd={(i, n) => each && (i.ready ? (
+                        <span className="at-counter"><Icon d={P.check} size={14} /> At counter</span>
+                      ) : (
+                        <button className="btn btn-dish" disabled={busy === o.id}
+                          onClick={() => dishReady(o.id, n)}>Ready</button>
+                      ))}>
                       <div className="ticket-actions">
                         <CallLink o={o} />
                         <button className={`btn ${each ? "btn-soft" : "btn-primary"}`} disabled={busy === o.id}
                           onClick={() => move(o.id, "ready")}>{each ? "All ready" : "Ready"}</button>
                       </div>
-                    </article>
+                    </Ticket>
                   );
                 })}
               </div>
               {!cooking.length && <p className="col-empty">Nothing cooking</p>}
 
-              <div id="lo-counter" className="counter-box lo-sec">
+              <div id="lo-counter" className="counter-box col-ready lo-sec">
                 <h3>At the counter <span className="count">{counter.length}</span>
                   <small>Clears itself after 15 min</small></h3>
                 {counter.map((o) => (
@@ -302,7 +285,7 @@ export default function LiveOrders() {
                       <small>Ready {minutesAgo(o.readyAt || o.createdAt)} min ago
                         {o.clearBy && ` · clears in ${minutesTo(o.clearBy)} min`}</small>
                     </span>
-                    <CallLink o={o} className="icon-btn" />
+                    <CallLink o={o} />
                     <button className="icon-btn is-done" disabled={busy === o.id}
                       aria-label={`Collected: clear #${o.token} now`} title="Collected: clear it now"
                       onClick={() => move(o.id, "served")}>

@@ -231,6 +231,9 @@ const getMenu = async (req, res) => {
   });
 };
 
+// New orders are accepted without staff, unless the admin turned that off.
+const autoAccept = (settings) => settings.autoAccept !== false;
+
 // GET /kitchen (public): queue size and wait for a new order. Only paid
 // orders count: an unpaid one may never be cooked.
 const getKitchen = async (req, res) => {
@@ -243,6 +246,7 @@ const getKitchen = async (req, res) => {
       .map((t) => Math.max(0, t - now) / 60000);
   res.json({
     open: settings.acceptingOrders !== false,
+    autoAccept: autoAccept(settings),
     queue: orders.length,
     avgPrepMin: dishes ? Math.round(cookMinutes(orders) / dishes) : null,
     waitMin: Math.ceil(Math.min(...busy)),
@@ -254,5 +258,6 @@ const getKitchen = async (req, res) => {
 module.exports = {
   catalog, clearCatalog, CATALOG_CHANGED, activeOrders, clearQueue, finalPrice,
   waitMinutes, ratingOf, getMenu, getKitchen, payBy, paidOnly,
+  autoAccept,
   clearBy,
 };

@@ -15,6 +15,11 @@ const PAYS = [
   ["cash", "Cash at counter", "Pay at the counter once we accept"],
   ["upi", "UPI", "Pay by UPI once we accept"],
 ];
+// Orders accepted automatically can be paid as soon as they're sent.
+const PAYS_NOW = [
+  ["cash", "Cash at counter", "Send your order, then pay at the counter"],
+  ["upi", "UPI", "Send your order, then pay on the next page"],
+];
 
 // Asked once, on the first order. Agreeing again is only needed after the
 // policies change, because the saved value is their "updated" date.
@@ -195,7 +200,7 @@ export default function Checkout() {
 
           <section className="co-card" aria-labelledby="pay-h">
             <h2 id="pay-h" className="co-title"><span>3</span>How will you pay?</h2>
-            <div className="pay-options">{options("pay", PAYS, "pay-option")}</div>
+            <div className="pay-options">{options("pay", kitchen?.autoAccept ? PAYS_NOW : PAYS, "pay-option")}</div>
           </section>
         </form>
 
@@ -255,8 +260,9 @@ export default function Checkout() {
               {busy ? "Sending…" : `Send order · ${money(toPay)}`}
             </button>
             {mustAgree && !agreed && <p className="muted small center">Tick the box above to send your order.</p>}
-            <p className="muted small center">The kitchen accepts your order first.
-              Then you pay and we start cooking.</p>
+            <p className="muted small center">{kitchen?.autoAccept ?
+              "Next, pay within 15 minutes and we start cooking." :
+              "The kitchen accepts your order first. Then you pay and we start cooking."}</p>
           </div>
         </aside>
       </div>

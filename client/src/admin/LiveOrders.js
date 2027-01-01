@@ -10,6 +10,8 @@ import {Spinner} from "../components/Skeleton";
 const POLL_MS = 10000;
 // While any order needs approval, a two-note chime repeats this often.
 const RING_MS = 4000;
+// It rings this many times when a paid order reaches the tawa.
+const PAID_RINGS = 3;
 // Minutes on the tawa before a ticket turns yellow, then red.
 const SLOW_MIN = 10;
 const LATE_MIN = 15;
@@ -32,6 +34,15 @@ const chime = () => {
     osc.start(t);
     osc.stop(t + 0.35);
   });
+};
+// Orders already known to be on the tawa, kept while staff use other admin
+// pages. Null until the board first loads, so old orders don't ring.
+let onTawa = null;
+const newOnTawa = (orders) => {
+  const ids = orders.filter((o) => o.status === "preparing" && !o.counter).map((o) => o.id);
+  const fresh = !!onTawa && ids.some((id) => !onTawa.has(id));
+  onTawa = new Set([...(onTawa || []), ...ids]);
+  return fresh;
 };
 const minutesAgo = (t) => Math.max(0, Math.round((Date.now() - t) / 60000));
 const minutesTo = (t) => Math.max(0, Math.ceil((t - Date.now()) / 60000));
@@ -99,10 +110,12 @@ export default function LiveOrders() {
   const [data, setData] = useState(null);
   const [error, setError] = useState("");
   const [busy, setBusy] = useState("");
+  const [arrivals, setArrivals] = useState(0); // times a paid order came in
   const [muted, setMuted] = useState(() => sound().state !== "running");
 
   const load = useCallback(() => adminApi("/orders").then((d) => {
     setData(d);
+    if (newOnTawa(d.orders)) setArrivals((n) => n + 1);
     setError("");
   }, (err) => setError(err.message)), []);
 
@@ -120,6 +133,13 @@ export default function LiveOrders() {
     const timer = setInterval(chime, RING_MS);
     return () => clearInterval(timer);
   }, [ringing]);
+  useEffect(() => {
+    if (!arrivals) return undefined;
+    chime();
+    let left = PAID_RINGS - 1;
+    const timer = setInterval(() => left-- > 0 ? chime() : clearInterval(timer), RING_MS);
+    return () => clearInterval(timer);
+  }, [arrivals]);
   // A phone call or another app can put sound on hold: offer the button again.
   useEffect(() => {
     const ctx = sound();
@@ -145,12 +165,16 @@ export default function LiveOrders() {
   };
   const move = (id, status) => {
     if (status === "rejected" && !window.confirm("Reject this order?")) return;
+    // Moved by this phone: no need to ring for it.
+    if (status === "preparing") onTawa?.add(id);
     run(id, () => adminApi(`/orders/${id}/status`, "POST", {status}));
   };
   const dishReady = (id, n) =>
     run(id, () => adminApi(`/orders/${id}/items/${n}`, "POST", {status: "ready"}));
   const toggleOpen = () => run("open",
     () => adminApi("/settings", "POST", {acceptingOrders: !data.open}));
+  const toggleAuto = () => run("auto",
+    () => adminApi("/settings", "POST", {autoAccept: !data.autoAccept}));
 
   const of = (status) => data?.orders.filter((o) => o.status === status) || [];
   const fresh = of("pending");
@@ -164,7 +188,8 @@ export default function LiveOrders() {
 
   return (
     <>
-      <PageHead title="Live orders" sub="Updates every 10 seconds. Rings until new orders are accepted.">
+      <PageHead title="Live orders" sub={data?.autoAccept ? "Updates every 10 seconds. Rings when a paid order comes in."
+        : "Updates every 10 seconds. Rings until new orders are accepted."}>
         {data && (
           <button className={`open-toggle ${data.open ? "is-open" : ""}`} role="switch"
             aria-checked={data.open} disabled={busy === "open"} onClick={toggleOpen}>
@@ -190,8 +215,16 @@ export default function LiveOrders() {
           </nav>
 
           <div className="lo-board">
-            <section id="lo-new" className="col col-pending lo-sec" aria-label="Needs approval">
-              <h2>Needs approval <span className="count">{fresh.length}</span></h2>
+            <section id="lo-new" className="col col-pending lo-sec" aria-label="New orders">
+              <h2>{data.autoAccept && !fresh.length ? "New orders" : "Needs approval"}
+                <span className="count">{fresh.length}</span></h2>
+              <label className="switch-row auto-row">
+                <span><b>Accept automatically</b>
+                  <small className="muted">{data.autoAccept ? "Customers can pay straight away"
+                    : "You accept or reject each order"}</small></span>
+                <input type="checkbox" role="switch" className="switch" checked={!!data.autoAccept}
+                  disabled={busy === "auto"} onChange={toggleAuto} />
+              </label>
               {fresh.map((o) => {
                 const age = minutesAgo(o.createdAt);
                 return (
@@ -209,7 +242,7 @@ export default function LiveOrders() {
                   </Ticket>
                 );
               })}
-              {!fresh.length && <p className="col-empty">No new orders</p>}
+              {!fresh.length && !data.autoAccept && <p className="col-empty">No new orders</p>}
             </section>
 
             <section id="lo-pay" className="col col-accepted lo-sec" aria-label="Waiting for payment">

@@ -4,7 +4,7 @@ const {db, istDay, ORDER_ID, ownOrder} = require("./db");
 const {newSession, setCookie} = require("./session");
 const {newKey} = require("./recovery");
 const {catalog, activeOrders, clearQueue, finalPrice, waitMinutes, payBy,
-  paidOnly} = require("./catalog");
+  paidOnly, autoAccept} = require("./catalog");
 const razorpay = require("./razorpay");
 
 const PAID = ["preparing", "ready", "served"];
@@ -107,7 +107,9 @@ const create = async (req, res) => {
     token,
     ...fields,
     total: amount,
-    status: "pending",
+    // Accepted straight away, the customer can pay at once.
+    ...(autoAccept(settings) ? {status: "accepted", acceptedAt: now} :
+      {status: "pending"}),
     active: true,
     createdAt: now,
   };

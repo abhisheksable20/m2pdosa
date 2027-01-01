@@ -12,7 +12,7 @@ import DishPic from "../components/DishPic";
 
 const STEPS = [
   ["Pick your dosas", "Add to the basket and send your order."],
-  ["Kitchen says yes", "We accept it, then you pay by UPI or cash."],
+  ["Pay by UPI or cash", "Once it's accepted, pay and we start cooking."],
   ["Hot off the tawa", "Watch your token move up until it's ready."],
 ];
 

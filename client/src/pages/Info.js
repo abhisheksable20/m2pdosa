@@ -104,7 +104,7 @@ const VALUES = [
 ];
 const STEPS = [
   ["Pick your dosas", "Browse the menu and send your order from your table."],
-  ["Kitchen says yes", "We accept it, then you pay by UPI or cash."],
+  ["Pay by UPI or cash", "Once it's accepted, pay and we start cooking."],
   ["On the tawa", "Watch your token move up as we cook."],
   ["Token called", "Pick up your plate, hot and crisp."],
 ];

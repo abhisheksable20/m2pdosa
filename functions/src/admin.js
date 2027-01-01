@@ -1,6 +1,6 @@
 const {admin, db} = require("./db");
 const {catalog, activeOrders, clearQueue, clearCatalog, CATALOG_CHANGED,
-  payBy, clearBy} = require("./catalog");
+  payBy, clearBy, autoAccept} = require("./catalog");
 const {parseOrder, nextToken} = require("./orders");
 const {recordSale} = require("./sales");
 
@@ -53,7 +53,8 @@ const listOrders = async (req, res) => {
   res.json({orders: orders.map((o) =>
     o.status === "accepted" ? {...o, payBy: payBy(o)} :
     o.status === "ready" ? {...o, clearBy: clearBy(o)} : o),
-  open: settings.acceptingOrders !== false});
+  open: settings.acceptingOrders !== false,
+  autoAccept: autoAccept(settings)});
 };
 
 // POST /admin/orders/:id/status {status}
@@ -150,6 +151,7 @@ const updateSettings = async (req, res) => {
   const b = req.body || {};
   const s = {};
   if ("acceptingOrders" in b) s.acceptingOrders = b.acceptingOrders === true;
+  if ("autoAccept" in b) s.autoAccept = b.autoAccept === true;
   if ("tawas" in b) {
     if (!int(b.tawas, 1, 20)) return bad(res);
     s.tawas = b.tawas;

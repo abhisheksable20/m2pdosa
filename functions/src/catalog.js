@@ -159,22 +159,40 @@ const uncooked = (o) => o.items.filter((i) => !i.ready);
 const cookMinutes = (orders) => orders.flatMap(uncooked)
     .reduce((n, i) => n + i.qty * i.prepMin, 0);
 
-// When the dishes still cooking were begun: when the order went on the tawa,
-// or when its last finished dish came off.
-const cookingSince = (o) =>
-  Math.max(o.preparingAt, ...o.items.map((i) => i.ready || 0));
+// Plays the orders, in cooking order, through the kitchen's tawas. Each tawa
+// cooks one dish at a time, so more tawas don't make a single dish faster.
+// Returns the time each tawa is free, and when the last order is done.
+const schedule = (orders, settings, now) => {
+  const free = Array(Math.max(1, settings.tawas || 1)).fill(0);
+  // Each dish goes on the tawa that is free first.
+  const put = (l, finish) => {
+    let end = 0;
+    for (let n = 0; n < l.qty; n++) {
+      const k = free.indexOf(Math.min(...free));
+      free[k] = finish(free[k]);
+      end = Math.max(end, free[k]);
+    }
+    return end;
+  };
+  // Finished dishes first: they show when their tawa was free again.
+  orders.flatMap((o) => o.items.map((l) =>
+    ({qty: l.qty, at: l.ready || (o.status === "ready" && o.readyAt)})))
+      .filter((l) => l.at).sort((x, y) => x.at - y.at)
+      .forEach((l) => put(l, (from) => Math.max(from, l.at)));
+  let done = now;
+  for (const o of orders) {
+    const since = o.status === "preparing" && o.preparingAt || now;
+    // A dish that is late still keeps its tawa busy until now.
+    done = o.status === "ready" ? now : Math.max(now, ...uncooked(o).map((l) =>
+      put(l, (from) =>
+        Math.max(now, Math.max(from, since) + l.prepMin * 60000))));
+  }
+  return {free, done};
+};
 
-// Cooking still to do for one order: none once it's ready, and less as time
-// passes on the tawa.
-const minutesLeft = (o, now) => o.status === "ready" ? 0 :
-  o.status === "preparing" && o.preparingAt ?
-    Math.max(0, cookMinutes([o]) - (now - cookingSince(o)) / 60000) :
-    cookMinutes([o]);
-
-// Minutes to cook these orders, with the kitchen's tawas working in parallel.
-const waitMinutes = (orders, settings, now = Date.now()) => Math.ceil(
-    orders.reduce((n, o) => n + minutesLeft(o, now), 0) /
-    Math.max(1, settings.tawas || 1));
+// Minutes until the last of these orders is ready.
+const waitMinutes = (orders, settings, now = Date.now()) =>
+  Math.ceil((schedule(orders, settings, now).done - now) / 60000);
 
 // GET /menu (public)
 // ratings/{dishId} holds how many people gave 1..5 stars: {s1, ..., s5}.
@@ -219,13 +237,17 @@ const getKitchen = async (req, res) => {
   const [{settings}, queue] = await Promise.all([catalog(), activeOrders()]);
   const orders = paidOnly(queue);
   const dishes = orders.flatMap(uncooked).reduce((n, i) => n + i.qty, 0);
-  const waitMin = waitMinutes(orders, settings);
+  const now = Date.now();
+  // Minutes until each tawa is free, so the basket can add its own dishes.
+  const busy = schedule(orders, settings, now).free
+      .map((t) => Math.max(0, t - now) / 60000);
   res.json({
     open: settings.acceptingOrders !== false,
     queue: orders.length,
     avgPrepMin: dishes ? Math.round(cookMinutes(orders) / dishes) : null,
-    waitMin,
-    tawas: Math.max(1, settings.tawas || 1),
+    waitMin: Math.ceil(Math.min(...busy)),
+    tawas: busy.length,
+    busy,
   });
 };
 

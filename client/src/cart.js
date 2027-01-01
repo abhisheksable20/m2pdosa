@@ -85,5 +85,17 @@ export const packingOf = (lines) => lines.reduce((n, l) => n + l.qty * (l.pack |
 
 // Minutes until these lines would be ready: the paid queue, then their own
 // cooking spread over the tawas. Null until the kitchen is known.
-export const readyIn = (lines, kitchen) => kitchen && kitchen.waitMin +
-  Math.ceil(lines.reduce((n, l) => n + l.qty * l.prepMin, 0) / kitchen.tawas);
+export const readyIn = (lines, kitchen) => {
+  if (!kitchen) return kitchen;
+  // Each dish goes on the tawa that is free first, as on the server.
+  const free = kitchen.busy ? [...kitchen.busy] : Array(kitchen.tawas).fill(kitchen.waitMin);
+  let done = 0;
+  for (const l of lines) {
+    for (let n = 0; n < l.qty; n++) {
+      const k = free.indexOf(Math.min(...free));
+      free[k] += l.prepMin;
+      done = Math.max(done, free[k]);
+    }
+  }
+  return Math.ceil(done);
+};
